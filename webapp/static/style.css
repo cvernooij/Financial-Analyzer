@@ -424,6 +424,60 @@ a { text-decoration: none; }
 }
 .btn-ghost-sm:hover { color: var(--blue); }
 
+/* ─── Year select section ────────────────────────────────────────────────────── */
+#year-select-section {
+  display: flex;
+  justify-content: center;
+  padding: 80px 24px;
+}
+.year-select-card {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius-xl);
+  padding: 48px 44px;
+  text-align: center;
+  box-shadow: var(--shadow-lg), var(--glow-blue);
+  max-width: 520px;
+  width: 100%;
+}
+.year-select-icon { font-size: 2.2rem; margin-bottom: 16px; display: block; }
+.year-select-title { font-size: 1.35rem; font-weight: 800; color: var(--text); margin-bottom: 10px; }
+.year-select-sub { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 28px; line-height: 1.6; }
+.year-select-sub strong { color: var(--text); }
+.year-select-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.year-select-pills .year-pill {
+  font-size: 0.92rem;
+  padding: 8px 18px;
+  gap: 8px;
+}
+.year-select-pills .year-pill input[type="checkbox"] { width: 15px; height: 15px; }
+.year-select-error {
+  font-size: 0.82rem;
+  color: var(--red-text);
+  background: var(--red-bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  margin-bottom: 14px;
+}
+.year-select-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+#start-analysis-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#start-analysis-btn:disabled:hover { background: var(--blue); box-shadow: none; }
+
 /* ─── Loading ─────────────────────────────────────────────────────────────────── */
 .loading-section {
   display: flex;

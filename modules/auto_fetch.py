@@ -66,10 +66,23 @@ def _safe_list(series, n: int) -> list:
     return [float(v) if pd.notna(v) else None for v in series.values[:n]]
 
 
-def fetch_financial_data(ticker_symbol: str) -> dict:
+def fetch_available_years(ticker_symbol: str) -> list[int]:
+    """Haalt de beschikbare boekjaren op voor een ticker (snelle lookup)."""
+    ticker = yf.Ticker(ticker_symbol)
+    income_stmt = ticker.financials
+    if income_stmt is None or income_stmt.empty:
+        raise ValueError(
+            f"Geen financiële data gevonden voor '{ticker_symbol}'. "
+            "Controleer of de ticker correct is."
+        )
+    return sorted([int(col.year) for col in income_stmt.columns])
+
+
+def fetch_financial_data(ticker_symbol: str, selected_years: list[int] | None = None) -> dict:
     """
     Haalt balans, winst & verlies en cashflow op via yfinance.
-    Retourneert een genormaliseerd dict met data voor de laatste 4 jaar.
+    Als selected_years opgegeven is, worden alleen die jaren teruggegeven.
+    Anders worden alle beschikbare jaren teruggegeven.
     """
     print(f"\n  Verbinding maken met Yahoo Finance ({ticker_symbol})...")
     ticker = yf.Ticker(ticker_symbol)
@@ -106,14 +119,20 @@ def fetch_financial_data(ticker_symbol: str) -> dict:
     balance_sheet = sort_cols(balance_sheet)
     cash_flow = sort_cols(cash_flow)
 
-    # Beperk tot maximaal 4 jaar
-    n = min(4, income_stmt.shape[1])
-    income_stmt = income_stmt.iloc[:, -n:]
-    if not balance_sheet.empty:
-        balance_sheet = balance_sheet.iloc[:, -n:]
-    if not cash_flow.empty:
-        cash_flow = cash_flow.iloc[:, -n:]
+    # Filter op geselecteerde jaren of gebruik alle beschikbare jaren
+    if selected_years:
+        sel = set(selected_years)
+        inc_cols = [col for col in income_stmt.columns if int(col.year) in sel]
+        if inc_cols:
+            income_stmt = income_stmt[inc_cols]
+        bs_cols = [col for col in balance_sheet.columns if int(col.year) in sel] if not balance_sheet.empty else []
+        if bs_cols:
+            balance_sheet = balance_sheet[bs_cols]
+        cf_cols = [col for col in cash_flow.columns if int(col.year) in sel] if not cash_flow.empty else []
+        if cf_cols:
+            cash_flow = cash_flow[cf_cols]
 
+    n = income_stmt.shape[1]
     years = [int(col.year) for col in income_stmt.columns]
 
     # --- Winst & Verlies ---

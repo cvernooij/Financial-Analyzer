@@ -4,7 +4,12 @@ let currentSession = null;
 let activeCharts   = {};
 let searchTimer    = null;
 let miniTimer      = null;
-let selectedYears  = [];     // Welke jaren momenteel geselecteerd zijn
+let selectedYears  = [];     // Welke jaren momenteel geselecteerd zijn (resultaten filter)
+
+// Jaar-selectie tussenstap
+let pendingTicker  = null;
+let pendingName    = null;
+let selectedYearsForAnalysis = [];   // Jaren gekozen voor analyse
 
 const HISTORY_KEY  = 'finanalyse_history';
 const FAVS_KEY     = 'finanalyse_favorites';
@@ -119,17 +124,64 @@ function setupUpload() {
 
 /* ─── API calls ───────────────────────────────────────────────────────────────── */
 async function runTicker(ticker, displayName) {
-  showLoading(`Data ophalen voor ${displayName}…`);
+  // Stap 1: haal beschikbare jaren op
+  showLoading(`Beschikbare jaren ophalen voor ${displayName}…`);
+  try {
+    const r = await fetch(`/api/years/${encodeURIComponent(ticker)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Onbekende fout');
+    pendingTicker = ticker;
+    pendingName   = displayName;
+    showYearSelect(d.years);
+  } catch (e) {
+    showError('Fout bij ophalen jaren', e.message, true);
+  }
+}
+
+function showYearSelect(years) {
+  hide('loading-section'); hide('input-section'); hide('error-section'); hide('upload-section');
+  show('year-select-section');
+  // Alle jaren standaard aangevinkt
+  selectedYearsForAnalysis = [...years];
+  document.getElementById('year-checkboxes').innerHTML = years.map(yr => `
+    <label class="year-pill checked" id="ypre-${yr}">
+      <input type="checkbox" value="${yr}" checked onchange="onYearPreToggle(${yr}, this.checked)">
+      ${yr}
+    </label>`).join('');
+  validateYearSelect();
+}
+
+function onYearPreToggle(yr, checked) {
+  if (checked) {
+    if (!selectedYearsForAnalysis.includes(yr)) selectedYearsForAnalysis.push(yr);
+  } else {
+    selectedYearsForAnalysis = selectedYearsForAnalysis.filter(y => y !== yr);
+  }
+  document.getElementById(`ypre-${yr}`)?.classList.toggle('checked', checked);
+  validateYearSelect();
+}
+
+function validateYearSelect() {
+  const btn   = document.getElementById('start-analysis-btn');
+  const err   = document.getElementById('year-select-error');
+  const valid = selectedYearsForAnalysis.length >= 2;
+  btn.disabled = !valid;
+  err.classList.toggle('hidden', valid);
+}
+
+async function startAnalysis() {
+  // Stap 2: draai analyse met geselecteerde jaren
+  showLoading(`Data ophalen voor ${pendingName}…`);
   try {
     const r = await fetch('/api/analyze/ticker', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticker }),
+      body: JSON.stringify({ ticker: pendingTicker, years: selectedYearsForAnalysis }),
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || 'Onbekende fout');
     currentSession = d.session_id;
-    addToHistory(d.company, ticker, d.session_id);
+    addToHistory(d.company, pendingTicker, d.session_id);
     renderResults(d);
   } catch (e) {
     showError('Analyse mislukt', e.message, true);
@@ -155,12 +207,14 @@ async function runFile(file) {
 /* ─── Visibility ──────────────────────────────────────────────────────────────── */
 function showLoading(msg) {
   hide('input-section'); hide('upload-section'); hide('results-section'); hide('error-section');
+  hide('year-select-section');
   show('loading-section');
   document.getElementById('loading-msg').textContent = msg;
 }
 
 function showInput() {
   hide('results-section'); hide('loading-section'); hide('error-section'); hide('upload-section');
+  hide('year-select-section');
   show('input-section');
   hide('header-mini-search');
   hide('history-btn');
@@ -204,7 +258,7 @@ function onYearToggle(yr, checked) {
     selectedYears = selectedYears.filter(y => y !== yr);
   }
   document.getElementById(`ypill-${yr}`)?.classList.toggle('checked', checked);
-  if (selectedYears.length === 0) return; // minimaal 1 jaar
+  if (selectedYears.length < 2) return; // minimaal 2 jaar
   rerender();
 }
 

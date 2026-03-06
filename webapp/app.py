@@ -13,7 +13,7 @@ from pydantic import BaseModel
 # Voeg de parent-map toe zodat modules vindbaar zijn
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from modules.auto_fetch import search_company, fetch_financial_data
+from modules.auto_fetch import search_company, fetch_financial_data, fetch_available_years
 from modules.analyzer import run_analysis, CATEGORIES
 from modules.excel_reporter import create_excel_report
 from modules.manual_import import create_template
@@ -43,15 +43,41 @@ async def search(q: str = Query(..., min_length=2)):
     return {"results": results[:8]}
 
 
+@app.get("/api/years/{ticker}")
+async def get_years(ticker: str):
+    """Haalt de beschikbare boekjaren op voor een ticker, zonder volledige analyse."""
+    try:
+        years = _resolve_years(ticker.strip())
+        return {"years": years}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"Fout bij ophalen jaren: {e}")
+
+
+def _resolve_years(query: str) -> list[int]:
+    try:
+        return fetch_available_years(query)
+    except ValueError:
+        results = search_company(query)
+        if not results:
+            raise ValueError(
+                f"Geen data gevonden voor '{query}'. "
+                "Controleer de naam of ticker, of gebruik de dropdown."
+            )
+        return fetch_available_years(results[0]["symbol"])
+
+
 class TickerRequest(BaseModel):
     ticker: str
+    years: list[int] | None = None
 
 
 @app.post("/api/analyze/ticker")
 async def analyze_ticker(req: TickerRequest):
     ticker = req.ticker.strip()
     try:
-        data = _resolve_and_fetch(ticker)
+        data = _resolve_and_fetch(ticker, req.years)
         analysis = run_analysis(data)
         sid = str(uuid.uuid4())
         sessions[sid] = {"data": data, "analysis": analysis}
@@ -62,13 +88,13 @@ async def analyze_ticker(req: TickerRequest):
         raise HTTPException(500, f"Fout bij ophalen data: {e}")
 
 
-def _resolve_and_fetch(query: str) -> dict:
+def _resolve_and_fetch(query: str, selected_years: list[int] | None = None) -> dict:
     """
     Probeert data op te halen. Als de query geen geldige ticker is,
     wordt eerst gezocht via de autocomplete-API en het eerste resultaat gebruikt.
     """
     try:
-        return fetch_financial_data(query)
+        return fetch_financial_data(query, selected_years)
     except ValueError:
         # Query werkt niet als ticker — probeer via zoekfunctie te resolven
         results = search_company(query)
@@ -78,7 +104,7 @@ def _resolve_and_fetch(query: str) -> dict:
                 "Controleer de naam of ticker, of gebruik de dropdown."
             )
         symbol = results[0]["symbol"]
-        return fetch_financial_data(symbol)
+        return fetch_financial_data(symbol, selected_years)
 
 
 @app.post("/api/analyze/file")
