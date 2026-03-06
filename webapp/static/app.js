@@ -5,6 +5,7 @@ let activeCharts   = {};
 let searchTimer    = null;
 let miniTimer      = null;
 let selectedYears  = [];     // Welke jaren momenteel geselecteerd zijn (resultaten filter)
+let currentLang    = 'nl';   // Actieve taal: 'nl' of 'en'
 
 // Jaar-selectie tussenstap
 let pendingTicker  = null;
@@ -13,6 +14,148 @@ let selectedYearsForAnalysis = [];   // Jaren gekozen voor analyse
 
 const HISTORY_KEY  = 'finanalyse_history';
 const FAVS_KEY     = 'finanalyse_favorites';
+
+/* ─── i18n Labels ────────────────────────────────────────────────────────────── */
+const LABELS = {
+  nl: {
+    // Tabs
+    tab_overview: 'Overzicht', tab_income: 'Winst & Verlies', tab_balance: 'Balans',
+    tab_cashflow: 'Cashflow', tab_growth: 'Groei-analyse',
+    tab_vertical: 'Verticale analyse', tab_ratios: "Ratio's",
+    history: 'Geschiedenis', favorites: 'Favorieten',
+    // Income rows
+    revenue: 'Omzet (Revenue)', cogs: '  Kostprijs verkopen', gross_profit: 'Brutowinst',
+    selling_general_admin: '  Alg. & Adm. kosten (SG&A)',
+    research_development: '  R&D kosten',
+    selling_marketing: '  Marketing & Verkoopkosten',
+    operating_income: '  Bedrijfsresultaat (EBIT)', ebitda: '  EBITDA',
+    interest_expense: '  Rentelasten', pretax_income: '  Resultaat v. belasting',
+    tax: '  Belastingen', net_income: 'Nettoresultaat',
+    depreciation: '  Afschrijvingen (D&A)',
+    // Balance
+    assets_hdr: 'ACTIVA', liab_hdr: 'PASSIVA',
+    total_assets: 'Totaal activa', current_assets: '  Vlottende activa',
+    cash: '    Liquide middelen', inventory: '    Voorraden',
+    receivables: '    Handelsvorderingen',
+    total_liabilities: 'Totaal vreemd vermogen', current_liabilities: '  Kortlopende schulden',
+    total_debt: '  Totale schuld', long_term_debt: '  Langlopende schuld', equity: 'Eigen vermogen',
+    // Cashflow
+    operating_cf: 'Kasstroom bedrijfsactiviteiten', investing_cf: 'Kasstroom investeringsactiviteiten',
+    financing_cf: 'Kasstroom financieringsactiviteiten', capex: 'Investeringen (CapEx)',
+    free_cf: 'Vrije kasstroom (FCF)',
+    // Analysis headers
+    sec_income: 'WINST & VERLIES', sec_balance: 'BALANS', sec_cashflow: 'CASHFLOW',
+    sec_opex: 'OPERATIONELE KOSTENSTRUCTUUR',
+    yoy_sub: 'jaar-op-jaar groei', pct_sub: '% van omzet', abs_sub: 'absoluut',
+    basis_lbl: '(basis)', index_lbl: 'Index (basis = eerste jaar = 100)',
+    // KPI labels
+    kpi_revenue: 'Omzet', kpi_net_income: 'Nettoresultaat', kpi_gross_margin: 'Bruto Marge',
+    kpi_net_margin: 'Netto Marge', kpi_ebitda_margin: 'EBITDA Marge',
+    kpi_current_ratio: 'Current Ratio', kpi_roe: 'ROE', kpi_equity: 'Eigen Vermogen',
+    kpi_change_suffix: 't.o.v. vorig jaar',
+    // Table headers
+    th_description: 'Omschrijving', th_benchmark: 'Benchmark', th_status: 'Status', th_ratio: 'Ratio',
+    // Ratio groups
+    grp_liquidity: 'LIQUIDITEIT', grp_profitability: 'RENTABILITEIT',
+    grp_solvency: 'SOLVABILITEIT', grp_cashflow: 'CASHFLOW & EFFICIENCY',
+    // Ratio names
+    current_ratio: 'Current Ratio', quick_ratio: 'Quick Ratio', cash_ratio: 'Cash Ratio',
+    gross_margin: 'Bruto Marge', operating_margin: 'Operationele Marge', net_margin: 'Netto Marge',
+    ebitda_margin: 'EBITDA Marge', roe: 'ROE', roa: 'ROA', roic: 'ROIC',
+    debt_to_equity: 'Debt / Equity', debt_to_assets: 'Debt / Assets', equity_ratio: 'Equity Ratio',
+    interest_coverage: 'Interest Coverage', net_debt_to_ebitda: 'Netto Schuld / EBITDA',
+    fcf_margin: 'FCF Marge', cf_to_net_income: 'CF / Nettoresultaat', asset_turnover: 'Asset Turnover',
+    // Ratio descriptions
+    desc_current_ratio: 'Vlottende activa / kortlopende schulden',
+    desc_quick_ratio: '(Vlottende activa − voorraden) / kortlopende schulden',
+    desc_cash_ratio: 'Liquide middelen / kortlopende schulden',
+    desc_gross_margin: 'Brutowinst / omzet', desc_operating_margin: 'EBIT / omzet',
+    desc_net_margin: 'Nettoresultaat / omzet', desc_ebitda_margin: 'EBITDA / omzet',
+    desc_roe: 'Nettoresultaat / eigen vermogen', desc_roa: 'Nettoresultaat / totaal activa',
+    desc_roic: 'EBIT / (eigen vermogen + schuld)',
+    desc_debt_to_equity: 'Totale schuld / eigen vermogen',
+    desc_debt_to_assets: 'Totale schuld / totaal activa',
+    desc_equity_ratio: 'Eigen vermogen / totaal activa',
+    desc_interest_coverage: 'EBIT / |rentelasten|',
+    desc_net_debt_to_ebitda: 'Netto schuld / EBITDA', desc_fcf_margin: 'Vrije kasstroom / omzet',
+    desc_cf_to_net_income: 'Kwaliteit winst: operationele CF / nettoresultaat',
+    desc_asset_turnover: 'Omzet / totaal activa',
+    // Status
+    status_good: 'GOED', status_attention: 'AANDACHT', status_na: 'n.b.',
+    // Export
+    export_excel: 'Excel', export_pdf: 'PDF', new_analysis: '+ Nieuwe analyse',
+  },
+  en: {
+    // Tabs
+    tab_overview: 'Overview', tab_income: 'Income Statement', tab_balance: 'Balance Sheet',
+    tab_cashflow: 'Cash Flow', tab_growth: 'Growth Analysis',
+    tab_vertical: 'Vertical Analysis', tab_ratios: 'Ratios',
+    history: 'History', favorites: 'Favorites',
+    // Income rows
+    revenue: 'Revenue', cogs: '  Cost of Goods Sold', gross_profit: 'Gross Profit',
+    selling_general_admin: '  General & Admin. (SG&A)',
+    research_development: '  Research & Development',
+    selling_marketing: '  Marketing & Selling',
+    operating_income: '  Operating Income (EBIT)', ebitda: '  EBITDA',
+    interest_expense: '  Interest Expense', pretax_income: '  Income Before Tax',
+    tax: '  Tax Provision', net_income: 'Net Income',
+    depreciation: '  Depreciation & Amortization',
+    // Balance
+    assets_hdr: 'ASSETS', liab_hdr: 'LIABILITIES & EQUITY',
+    total_assets: 'Total Assets', current_assets: '  Current Assets',
+    cash: '    Cash & Equivalents', inventory: '    Inventory',
+    receivables: '    Accounts Receivable',
+    total_liabilities: 'Total Liabilities', current_liabilities: '  Current Liabilities',
+    total_debt: '  Total Debt', long_term_debt: '  Long-Term Debt', equity: "Shareholders' Equity",
+    // Cashflow
+    operating_cf: 'Operating Cash Flow', investing_cf: 'Investing Cash Flow',
+    financing_cf: 'Financing Cash Flow', capex: 'Capital Expenditure (CapEx)',
+    free_cf: 'Free Cash Flow (FCF)',
+    // Analysis headers
+    sec_income: 'INCOME STATEMENT', sec_balance: 'BALANCE SHEET', sec_cashflow: 'CASH FLOW',
+    sec_opex: 'OPERATING COST BREAKDOWN',
+    yoy_sub: 'year-on-year growth', pct_sub: '% of revenue', abs_sub: 'absolute',
+    basis_lbl: '(base)', index_lbl: 'Index (base = first year = 100)',
+    // KPI labels
+    kpi_revenue: 'Revenue', kpi_net_income: 'Net Income', kpi_gross_margin: 'Gross Margin',
+    kpi_net_margin: 'Net Margin', kpi_ebitda_margin: 'EBITDA Margin',
+    kpi_current_ratio: 'Current Ratio', kpi_roe: 'ROE', kpi_equity: "Shareholders' Equity",
+    kpi_change_suffix: 'vs. prior year',
+    // Table headers
+    th_description: 'Description', th_benchmark: 'Benchmark', th_status: 'Status', th_ratio: 'Ratio',
+    // Ratio groups
+    grp_liquidity: 'LIQUIDITY', grp_profitability: 'PROFITABILITY',
+    grp_solvency: 'SOLVENCY', grp_cashflow: 'CASH FLOW & EFFICIENCY',
+    // Ratio names
+    current_ratio: 'Current Ratio', quick_ratio: 'Quick Ratio', cash_ratio: 'Cash Ratio',
+    gross_margin: 'Gross Margin', operating_margin: 'Operating Margin', net_margin: 'Net Margin',
+    ebitda_margin: 'EBITDA Margin', roe: 'ROE', roa: 'ROA', roic: 'ROIC',
+    debt_to_equity: 'Debt / Equity', debt_to_assets: 'Debt / Assets', equity_ratio: 'Equity Ratio',
+    interest_coverage: 'Interest Coverage', net_debt_to_ebitda: 'Net Debt / EBITDA',
+    fcf_margin: 'FCF Margin', cf_to_net_income: 'CF / Net Income', asset_turnover: 'Asset Turnover',
+    // Ratio descriptions
+    desc_current_ratio: 'Current assets / current liabilities',
+    desc_quick_ratio: '(Current assets − inventory) / current liabilities',
+    desc_cash_ratio: 'Cash & equivalents / current liabilities',
+    desc_gross_margin: 'Gross profit / revenue', desc_operating_margin: 'EBIT / revenue',
+    desc_net_margin: 'Net income / revenue', desc_ebitda_margin: 'EBITDA / revenue',
+    desc_roe: 'Net income / shareholders equity', desc_roa: 'Net income / total assets',
+    desc_roic: 'EBIT / (equity + debt)',
+    desc_debt_to_equity: 'Total debt / shareholders equity',
+    desc_debt_to_assets: 'Total debt / total assets',
+    desc_equity_ratio: 'Equity / total assets',
+    desc_interest_coverage: 'EBIT / |interest expense|',
+    desc_net_debt_to_ebitda: 'Net debt / EBITDA', desc_fcf_margin: 'Free cash flow / revenue',
+    desc_cf_to_net_income: 'Earnings quality: operating CF / net income',
+    desc_asset_turnover: 'Revenue / total assets',
+    // Status
+    status_good: 'GOOD', status_attention: 'ATTENTION', status_na: 'n/a',
+    // Export
+    export_excel: 'Excel', export_pdf: 'PDF', new_analysis: '+ New Analysis',
+  }
+};
+
+function t(key) { return (LABELS[currentLang] || LABELS.nl)[key] || LABELS.nl[key] || key; }
 
 /* ─── Kleuren (voor dark mode) ───────────────────────────────────────────────── */
 const COLORS = [
@@ -327,10 +470,7 @@ function renderResults(d) {
   document.getElementById('co-currency').textContent = d.currency;
   document.getElementById('co-unit').textContent     = d.unit_label;
 
-  document.getElementById('export-excel-btn').onclick = () =>
-    window.location.href = `/api/export/${d.session_id}`;
-  document.getElementById('export-pdf-btn').onclick = () =>
-    window.open(`/api/export/${d.session_id}/print`, '_blank');
+  _updateExportBtns(d.session_id);
 
   // Favoriete knop
   updateFavBtn(d.ticker);
@@ -340,6 +480,7 @@ function renderResults(d) {
 
   // Render alles
   rerender();
+  updateI18n();
   renderHistoryPanel();
   switchTab('overview');
 }
@@ -351,12 +492,13 @@ function renderCommentary(d) {
   if (!items.length) { sec.classList.add('hidden'); return; }
   sec.classList.remove('hidden');
   const icons = { good: '✓', warning: '⚡', danger: '⚠' };
-  sec.innerHTML = items.map(c =>
-    `<div class="commentary-item ${esc(c.type)}">
+  sec.innerHTML = items.map(c => {
+    const text = c[currentLang] || c.nl || c.text || '';
+    return `<div class="commentary-item ${esc(c.type)}">
        <span class="commentary-icon">${icons[c.type] || '•'}</span>
-       <span>${esc(c.text)}</span>
-     </div>`
-  ).join('');
+       <span>${esc(text)}</span>
+     </div>`;
+  }).join('');
 }
 
 /* ─── KPI Cards ───────────────────────────────────────────────────────────────── */
@@ -368,14 +510,14 @@ function renderKPIs(d) {
   const yr   = d.years[d.years.length - 1];
 
   const kpis = [
-    { label: 'Omzet',           value: fmtNum(last(is_.revenue)),          change: last(hor.revenue)    },
-    { label: 'Nettoresultaat',  value: fmtNum(last(is_.net_income)),        change: last(hor.net_income) },
-    { label: 'Bruto Marge',     value: fmtPct1(last(rat.gross_margin)),     change: null },
-    { label: 'Netto Marge',     value: fmtPct1(last(rat.net_margin)),       change: null },
-    { label: 'EBITDA Marge',    value: fmtPct1(last(rat.ebitda_margin)),    change: null },
-    { label: 'Current Ratio',   value: fmtFixed(last(rat.current_ratio),2), change: null },
-    { label: 'ROE',             value: fmtPct1(last(rat.roe)),              change: null },
-    { label: 'Eigen Vermogen',  value: fmtNum(last(bs.equity)),             change: last(d.horizontal?.balance_sheet?.equity) },
+    { label: t('kpi_revenue'),       value: fmtNum(last(is_.revenue)),          change: last(hor.revenue)    },
+    { label: t('kpi_net_income'),    value: fmtNum(last(is_.net_income)),        change: last(hor.net_income) },
+    { label: t('kpi_gross_margin'),  value: fmtPct1(last(rat.gross_margin)),     change: null },
+    { label: t('kpi_net_margin'),    value: fmtPct1(last(rat.net_margin)),       change: null },
+    { label: t('kpi_ebitda_margin'), value: fmtPct1(last(rat.ebitda_margin)),    change: null },
+    { label: t('kpi_current_ratio'), value: fmtFixed(last(rat.current_ratio),2), change: null },
+    { label: t('kpi_roe'),           value: fmtPct1(last(rat.roe)),              change: null },
+    { label: t('kpi_equity'),        value: fmtNum(last(bs.equity)),             change: last(d.horizontal?.balance_sheet?.equity) },
   ];
 
   document.getElementById('kpi-grid').innerHTML = kpis.map(k => {
@@ -383,7 +525,7 @@ function renderKPIs(d) {
     if (k.change !== null && k.change !== undefined) {
       const cls   = k.change > 0 ? 'up' : k.change < 0 ? 'down' : 'neutral';
       const arrow = k.change > 0 ? '▲' : k.change < 0 ? '▼' : '–';
-      chgHtml = `<div class="kpi-change ${cls}">${arrow} ${Math.abs(k.change).toFixed(1)}% t.o.v. vorig jaar</div>`;
+      chgHtml = `<div class="kpi-change ${cls}">${arrow} ${Math.abs(k.change).toFixed(1)}% ${t('kpi_change_suffix')}</div>`;
     }
     return `<div class="kpi-card">
       <div class="kpi-label">${esc(k.label)} (${yr})</div>
@@ -551,48 +693,56 @@ function destroyCharts() {
 
 /* ─── Financial tables ────────────────────────────────────────────────────────── */
 function renderIncome(d) {
+  const is_ = d.income_statement;
+  function optRow(key) {
+    const vals = is_[key] || [];
+    return vals.some(v => v !== null) ? [{ label: t(key), key, bold: false }] : [];
+  }
   const rows = [
-    { label: 'Omzet (Revenue)',           key: 'revenue',          bold: true  },
-    { label: '  Kostprijs verkopen',      key: 'cogs',             bold: false },
-    { label: 'Brutowinst',                key: 'gross_profit',     bold: true  },
-    { label: '  Bedrijfsresultaat (EBIT)',key: 'operating_income', bold: false },
-    { label: '  EBITDA',                  key: 'ebitda',           bold: false },
-    { label: '  Rentelasten',             key: 'interest_expense', bold: false },
-    { label: '  Resultaat v. belasting',  key: 'pretax_income',    bold: false },
-    { label: '  Belastingen',             key: 'tax',              bold: false },
-    { label: 'Nettoresultaat',            key: 'net_income',       bold: true  },
-    { label: '  Afschrijvingen (D&A)',    key: 'depreciation',     bold: false },
+    { label: t('revenue'),          key: 'revenue',          bold: true  },
+    { label: t('cogs'),             key: 'cogs',             bold: false },
+    { label: t('gross_profit'),     key: 'gross_profit',     bold: true  },
+    ...optRow('selling_general_admin'),
+    ...optRow('research_development'),
+    ...optRow('selling_marketing'),
+    { label: t('operating_income'), key: 'operating_income', bold: false },
+    { label: t('ebitda'),           key: 'ebitda',           bold: false },
+    { label: t('interest_expense'), key: 'interest_expense', bold: false },
+    { label: t('pretax_income'),    key: 'pretax_income',    bold: false },
+    { label: t('tax'),              key: 'tax',              bold: false },
+    { label: t('net_income'),       key: 'net_income',       bold: true  },
+    { label: t('depreciation'),     key: 'depreciation',     bold: false },
   ];
-  setHtml('income-container', buildFinSection('Winst & Verliesrekening', d, 'income_statement', rows));
+  setHtml('income-container', buildFinSection(t('tab_income'), d, 'income_statement', rows));
 }
 
 function renderBalance(d) {
   const rows = [
-    { label: 'ACTIVA',                       key: null,                 section: true },
-    { label: 'Totaal activa',                key: 'total_assets',       bold: true  },
-    { label: '  Vlottende activa',           key: 'current_assets',     bold: false },
-    { label: '    Liquide middelen',         key: 'cash',               bold: false },
-    { label: '    Voorraden',                key: 'inventory',          bold: false },
-    { label: '    Handelsvorderingen',       key: 'receivables',        bold: false },
-    { label: 'PASSIVA',                      key: null,                 section: true },
-    { label: 'Totaal vreemd vermogen',       key: 'total_liabilities',  bold: true  },
-    { label: '  Kortlopende schulden',       key: 'current_liabilities',bold: false },
-    { label: '  Totale schuld',             key: 'total_debt',          bold: false },
-    { label: '  Langlopende schuld',        key: 'long_term_debt',      bold: false },
-    { label: 'Eigen vermogen',              key: 'equity',              bold: true  },
+    { label: t('assets_hdr'),          key: null,                  section: true },
+    { label: t('total_assets'),        key: 'total_assets',        bold: true  },
+    { label: t('current_assets'),      key: 'current_assets',      bold: false },
+    { label: t('cash'),                key: 'cash',                bold: false },
+    { label: t('inventory'),           key: 'inventory',           bold: false },
+    { label: t('receivables'),         key: 'receivables',         bold: false },
+    { label: t('liab_hdr'),            key: null,                  section: true },
+    { label: t('total_liabilities'),   key: 'total_liabilities',   bold: true  },
+    { label: t('current_liabilities'), key: 'current_liabilities', bold: false },
+    { label: t('total_debt'),          key: 'total_debt',          bold: false },
+    { label: t('long_term_debt'),      key: 'long_term_debt',      bold: false },
+    { label: t('equity'),              key: 'equity',              bold: true  },
   ];
-  setHtml('balance-container', buildFinSection('Balansoverzicht', d, 'balance_sheet', rows));
+  setHtml('balance-container', buildFinSection(t('tab_balance'), d, 'balance_sheet', rows));
 }
 
 function renderCashflow(d) {
   const rows = [
-    { label: 'Kasstroom bedrijfsactiviteiten',     key: 'operating_cf', bold: true  },
-    { label: 'Kasstroom investeringsactiviteiten', key: 'investing_cf', bold: false },
-    { label: 'Kasstroom financieringsactiviteiten',key: 'financing_cf', bold: false },
-    { label: 'Investeringen (CapEx)',              key: 'capex',        bold: false },
-    { label: 'Vrije kasstroom (FCF)',              key: 'free_cf',      bold: true  },
+    { label: t('operating_cf'), key: 'operating_cf', bold: true  },
+    { label: t('investing_cf'), key: 'investing_cf', bold: false },
+    { label: t('financing_cf'), key: 'financing_cf', bold: false },
+    { label: t('capex'),        key: 'capex',        bold: false },
+    { label: t('free_cf'),      key: 'free_cf',      bold: true  },
   ];
-  setHtml('cashflow-container', buildFinSection('Kasstroomoverzicht', d, 'cash_flow', rows));
+  setHtml('cashflow-container', buildFinSection(t('tab_cashflow'), d, 'cash_flow', rows));
 }
 
 function buildFinSection(title, d, cat, rows) {
@@ -614,7 +764,7 @@ function buildFinSection(title, d, cat, rows) {
     <div class="table-section-title">${title}<span class="table-section-sub">${d.unit_label}</span></div>
     <div class="table-wrap">
       <table class="fin-table">
-        <thead><tr><th>Omschrijving</th>${hdr}</tr></thead>
+        <thead><tr><th>${t('th_description')}</th>${hdr}</tr></thead>
         <tbody>${body}</tbody>
       </table>
     </div>
@@ -624,35 +774,75 @@ function buildFinSection(title, d, cat, rows) {
 /* ─── Groei-analyse ───────────────────────────────────────────────────────────── */
 function renderGrowth(d) {
   const sections = [
-    { title: 'WINST & VERLIES', cat: 'income_statement', items: [
-      ['Omzet','revenue'],['Brutowinst','gross_profit'],
-      ['Bedrijfsresultaat','operating_income'],['EBITDA','ebitda'],['Nettoresultaat','net_income'],
+    { titleKey: 'sec_income', cat: 'income_statement', items: [
+      ['revenue'],['gross_profit'],['operating_income'],['ebitda'],['net_income'],
     ]},
-    { title: 'BALANS', cat: 'balance_sheet', items: [
-      ['Totaal activa','total_assets'],['Eigen vermogen','equity'],['Totale schuld','total_debt'],
+    { titleKey: 'sec_balance', cat: 'balance_sheet', items: [
+      ['total_assets'],['equity'],['total_debt'],
     ]},
-    { title: 'CASHFLOW', cat: 'cash_flow', items: [
-      ['Operationele CF','operating_cf'],['Vrije kasstroom','free_cf'],['CapEx','capex'],
+    { titleKey: 'sec_cashflow', cat: 'cash_flow', items: [
+      ['operating_cf'],['free_cf'],['capex'],
     ]},
   ];
   const yrs = d.years;
-  const hdr = yrs.map((y, i) => `<th>${i === 0 ? y + ' (basis)' : y}</th>`).join('');
+  const n = yrs.length;
+
+  function calcIndex(absVals) {
+    const base = absVals.find(v => v !== null && v !== undefined);
+    if (!base) return absVals.map(() => null);
+    return absVals.map(v => v !== null && v !== undefined ? Math.round(v / base * 10) / 10 : null);
+  }
+
+  // Kolomkoppen: Jaar0 | Jaar1 | YoY%'1 | Jaar2 | YoY%'2 | ... | [idx sectie]
+  function absHdr(i) { return `<th class="col-abs">${yrs[i]}${i===0 ? `<br><small>${t('basis_lbl')}</small>` : ''}</th>`; }
+  function yoyHdr(i) { return `<th class="col-yoy">YoY%<br><small>'${String(yrs[i]).slice(2)}</small></th>`; }
+
+  const mainHdrs = yrs.map((_, i) => absHdr(i) + (i > 0 ? yoyHdr(i) : '')).join('');
+  const idxHdrs  = yrs.map(y => `<th class="col-idx">${y}</th>`).join('');
+
   const tables = sections.map(sec => {
-    const body = sec.items.map(([lbl, key], ri) => {
-      const vals = d.horizontal?.[sec.cat]?.[key] || [];
-      const cells = yrs.map((_, i) => {
-        const v = vals[i];
-        if (i === 0 || v === null || v === undefined) return `<td><span class="cell-neu">–</span></td>`;
-        const cls   = v > 0 ? 'cell-pos' : v < 0 ? 'cell-neg' : 'cell-neu';
-        const arrow = v > 0 ? '▲ ' : '▼ ';
-        return `<td><span class="${cls}">${arrow}${Math.abs(v).toFixed(1)}%</span></td>`;
+    const body = sec.items.map(([key], ri) => {
+      const absVals = (d[sec.cat] || {})[key] || [];
+      const yoyVals = (d.horizontal?.[sec.cat] || {})[key] || [];
+      const idxVals = calcIndex(absVals);
+
+      const mainCells = yrs.map((_, i) => {
+        const av = absVals[i];
+        const absCell = av !== null && av !== undefined
+          ? `<td class="col-abs">${fmtNum(av)}</td>`
+          : `<td class="col-abs"><span class="cell-neu">–</span></td>`;
+        if (i === 0) return absCell;
+        const yv = yoyVals[i];
+        const yoyCell = (yv !== null && yv !== undefined)
+          ? (() => { const cls = yv > 0 ? 'cell-pos' : yv < 0 ? 'cell-neg' : 'cell-neu'; const arrow = yv > 0 ? '▲ ' : '▼ '; return `<td class="col-yoy"><span class="${cls}">${arrow}${Math.abs(yv).toFixed(1)}%</span></td>`; })()
+          : `<td class="col-yoy"><span class="cell-neu">–</span></td>`;
+        return absCell + yoyCell;
       }).join('');
-      return `<tr class="${ri % 2 ? 'row-alt' : ''}"><td>${lbl}</td>${cells}</tr>`;
+
+      const idxCells = idxVals.map((iv, i) => {
+        if (iv === null) return `<td class="col-idx"><span class="cell-neu">–</span></td>`;
+        const cls = i === 0 ? '' : iv > 100 ? ' class="cell-pos"' : iv < 100 ? ' class="cell-neg"' : '';
+        return `<td class="col-idx"><span${cls}>${iv.toFixed(1)}</span></td>`;
+      }).join('');
+
+      const rowCls = ri % 2 ? 'row-alt' : '';
+      return `<tr class="${rowCls}"><td>${t(key)}</td>${mainCells}<td class="col-sep"></td>${idxCells}</tr>`;
     }).join('');
+
     return `<div class="table-section">
-      <div class="table-section-title">${sec.title}<span class="table-section-sub">jaar-op-jaar groei</span></div>
+      <div class="table-section-title">${t(sec.titleKey)}<span class="table-section-sub">${t('yoy_sub')}</span></div>
       <div class="table-wrap">
-        <table class="fin-table"><thead><tr><th>Omschrijving</th>${hdr}</tr></thead><tbody>${body}</tbody></table>
+        <table class="fin-table growth-table">
+          <thead>
+            <tr>
+              <th rowspan="1">${t('th_description')}</th>
+              ${mainHdrs}
+              <th class="col-sep"></th>
+              <th colspan="${n}" class="col-idx-hdr">${t('index_lbl')}</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
       </div>
     </div>`;
   }).join('');
@@ -661,39 +851,98 @@ function renderGrowth(d) {
 
 /* ─── Verticale analyse ───────────────────────────────────────────────────────── */
 function renderVertical(d) {
-  const sections = [
-    { title: 'WINST & VERLIES (% van omzet)', cat: 'income_statement', items: [
-      ['Omzet','revenue'],['Kostprijs','cogs'],['Brutowinst','gross_profit'],
-      ['Bedrijfsresultaat','operating_income'],['EBITDA','ebitda'],
-      ['Rentelasten','interest_expense'],['Nettoresultaat','net_income'],
-    ]},
-    { title: 'BALANS (% van omzet)', cat: 'balance_sheet', items: [
-      ['Totaal activa','total_assets'],['Vlottende activa','current_assets'],
-      ['Liquide middelen','cash'],['Eigen vermogen','equity'],['Totale schuld','total_debt'],
-    ]},
-    { title: 'CASHFLOW (% van omzet)', cat: 'cash_flow', items: [
-      ['Operationele CF','operating_cf'],['Vrije kasstroom','free_cf'],['CapEx','capex'],
-    ]},
-  ];
   const yrs = d.years;
-  const hdr = yrs.map(y => `<th>${y}</th>`).join('');
-  const tables = sections.map(sec => {
-    const body = sec.items.map(([lbl, key], ri) => {
-      const vals = d.vertical?.[sec.cat]?.[key] || [];
-      const cells = yrs.map((_, i) => {
-        const v = vals[i];
-        return v !== null && v !== undefined ? `<td>${v.toFixed(1)}%</td>` : `<td>–</td>`;
-      }).join('');
-      return `<tr class="${ri % 2 ? 'row-alt' : ''}"><td>${lbl}</td>${cells}</tr>`;
+  const n = yrs.length;
+
+  // Kolom-headers: per jaar 2 kolommen (absoluut | %)
+  const yearHeaders = yrs.map(y =>
+    `<th colspan="2" class="col-yr-hdr">${y}</th>`
+  ).join('');
+  const subHeaders = yrs.map(() =>
+    `<th class="col-abs">${t('abs_sub')}</th><th class="col-yoy">${t('pct_sub')}</th>`
+  ).join('');
+
+  function makeRow(lbl, cat, key, bold, ri) {
+    const absVals = (d[cat] || {})[key] || [];
+    const pctVals = (d.vertical?.[cat] || {})[key] || [];
+    const cells = yrs.map((_, i) => {
+      const av = absVals[i], pv = pctVals[i];
+      const absTd = av !== null && av !== undefined ? `<td class="col-abs">${fmtNum(av)}</td>` : `<td class="col-abs">–</td>`;
+      const pctTd = pv !== null && pv !== undefined ? `<td class="col-yoy">${pv.toFixed(1)}%</td>` : `<td class="col-yoy">–</td>`;
+      return absTd + pctTd;
     }).join('');
+    const cls = bold ? 'row-highlight' : (ri % 2 ? 'row-alt' : '');
+    return `<tr class="${cls}"><td>${lbl}</td>${cells}</tr>`;
+  }
+
+  function makeOpexRow(key, ri) {
+    const absVals = (d.income_statement || {})[key] || [];
+    if (!absVals.some(v => v !== null && v !== undefined)) return '';
+    return makeRow(t(key), 'income_statement', key, false, ri);
+  }
+
+  function sectionHdr(label, colspan) {
+    return `<tr class="row-section-hdr"><td colspan="${colspan}">${label}</td></tr>`;
+  }
+
+  const totalCols = 1 + 2 * n;
+
+  // W&V sectie
+  let riIdx = 0;
+  const incomeRows = [
+    makeRow(t('revenue'),         'income_statement', 'revenue',         true,  riIdx++),
+    makeRow(t('cogs'),            'income_statement', 'cogs',            false, riIdx++),
+    makeRow(t('gross_profit'),    'income_statement', 'gross_profit',    true,  riIdx++),
+  ];
+  // Kostenuitsplitsing
+  const opexRows = ['selling_general_admin','research_development','selling_marketing']
+    .map(k => makeOpexRow(k, riIdx++)).filter(Boolean);
+  if (opexRows.length) {
+    incomeRows.push(sectionHdr(`&nbsp;&nbsp;&nbsp;${t('sec_opex')}`, totalCols));
+    incomeRows.push(...opexRows);
+  }
+  incomeRows.push(
+    makeRow(t('operating_income'), 'income_statement', 'operating_income', true,  riIdx++),
+    makeRow(t('ebitda'),           'income_statement', 'ebitda',           false, riIdx++),
+    makeRow(t('interest_expense'), 'income_statement', 'interest_expense', false, riIdx++),
+    makeRow(t('net_income'),       'income_statement', 'net_income',       true,  riIdx++),
+  );
+
+  riIdx = 0;
+  const balanceRows = [
+    makeRow(t('total_assets'),      'balance_sheet', 'total_assets',     true,  riIdx++),
+    makeRow(t('current_assets'),    'balance_sheet', 'current_assets',   false, riIdx++),
+    makeRow(t('cash'),              'balance_sheet', 'cash',             false, riIdx++),
+    makeRow(t('equity'),            'balance_sheet', 'equity',           true,  riIdx++),
+    makeRow(t('total_debt'),        'balance_sheet', 'total_debt',       false, riIdx++),
+  ];
+
+  riIdx = 0;
+  const cfRows = [
+    makeRow(t('operating_cf'), 'cash_flow', 'operating_cf', true,  riIdx++),
+    makeRow(t('free_cf'),      'cash_flow', 'free_cf',      false, riIdx++),
+    makeRow(t('capex'),        'cash_flow', 'capex',        false, riIdx++),
+  ];
+
+  function buildTable(titleKey, rows) {
     return `<div class="table-section">
-      <div class="table-section-title">${sec.title}</div>
+      <div class="table-section-title">${t(titleKey)}<span class="table-section-sub">${t('pct_sub')}</span></div>
       <div class="table-wrap">
-        <table class="fin-table"><thead><tr><th>Omschrijving</th>${hdr}</tr></thead><tbody>${body}</tbody></table>
+        <table class="fin-table vertical-table">
+          <thead>
+            <tr><th rowspan="2">${t('th_description')}</th>${yearHeaders}</tr>
+            <tr>${subHeaders}</tr>
+          </thead>
+          <tbody>${rows.join('')}</tbody>
+        </table>
       </div>
     </div>`;
-  }).join('');
-  setHtml('vertical-container', tables);
+  }
+
+  const html = buildTable('sec_income', incomeRows)
+             + buildTable('sec_balance', balanceRows)
+             + buildTable('sec_cashflow', cfRows);
+  setHtml('vertical-container', html);
 }
 
 /* ─── Ratio-analyse ───────────────────────────────────────────────────────────── */
@@ -701,31 +950,31 @@ function renderRatios(d) {
   const rat = d.ratios;
   const yrs = d.years;
   const groups = [
-    { title: 'LIQUIDITEIT', rows: [
-      { name: 'Current Ratio',  key: 'current_ratio',  fmt: 'num', bench: '> 1.5', low: false, desc: 'Vlottende activa / kortlopende schulden' },
-      { name: 'Quick Ratio',   key: 'quick_ratio',   fmt: 'num', bench: '> 1.0', low: false, desc: '(Vlottende activa − voorraden) / kortlopende schulden' },
-      { name: 'Cash Ratio',    key: 'cash_ratio',    fmt: 'num', bench: '> 0.3', low: false, desc: 'Liquide middelen / kortlopende schulden' },
+    { titleKey: 'grp_liquidity', rows: [
+      { key: 'current_ratio',  fmt: 'num', bench: '> 1.5', low: false },
+      { key: 'quick_ratio',    fmt: 'num', bench: '> 1.0', low: false },
+      { key: 'cash_ratio',     fmt: 'num', bench: '> 0.3', low: false },
     ]},
-    { title: 'RENTABILITEIT', rows: [
-      { name: 'Bruto Marge',        key: 'gross_margin',     fmt: 'pct', bench: '> 30%', low: false, desc: 'Brutowinst / omzet' },
-      { name: 'Operationele Marge', key: 'operating_margin', fmt: 'pct', bench: '> 10%', low: false, desc: 'EBIT / omzet' },
-      { name: 'Netto Marge',        key: 'net_margin',       fmt: 'pct', bench: '> 5%',  low: false, desc: 'Nettoresultaat / omzet' },
-      { name: 'EBITDA Marge',       key: 'ebitda_margin',    fmt: 'pct', bench: '> 15%', low: false, desc: 'EBITDA / omzet' },
-      { name: 'ROE',                key: 'roe',              fmt: 'pct', bench: '> 10%', low: false, desc: 'Nettoresultaat / eigen vermogen' },
-      { name: 'ROA',                key: 'roa',              fmt: 'pct', bench: '> 5%',  low: false, desc: 'Nettoresultaat / totaal activa' },
-      { name: 'ROIC',               key: 'roic',             fmt: 'pct', bench: '> 8%',  low: false, desc: 'EBIT / (eigen vermogen + schuld)' },
+    { titleKey: 'grp_profitability', rows: [
+      { key: 'gross_margin',     fmt: 'pct', bench: '> 30%', low: false },
+      { key: 'operating_margin', fmt: 'pct', bench: '> 10%', low: false },
+      { key: 'net_margin',       fmt: 'pct', bench: '> 5%',  low: false },
+      { key: 'ebitda_margin',    fmt: 'pct', bench: '> 15%', low: false },
+      { key: 'roe',              fmt: 'pct', bench: '> 10%', low: false },
+      { key: 'roa',              fmt: 'pct', bench: '> 5%',  low: false },
+      { key: 'roic',             fmt: 'pct', bench: '> 8%',  low: false },
     ]},
-    { title: 'SOLVABILITEIT', rows: [
-      { name: 'Debt / Equity',         key: 'debt_to_equity',    fmt: 'num', bench: '< 2.0', low: true,  desc: 'Totale schuld / eigen vermogen' },
-      { name: 'Debt / Assets',         key: 'debt_to_assets',    fmt: 'num', bench: '< 0.6', low: true,  desc: 'Totale schuld / totaal activa' },
-      { name: 'Equity Ratio',          key: 'equity_ratio',      fmt: 'pct', bench: '> 30%', low: false, desc: 'Eigen vermogen / totaal activa' },
-      { name: 'Interest Coverage',     key: 'interest_coverage', fmt: 'num', bench: '> 3.0', low: false, desc: 'EBIT / |rentelasten|' },
-      { name: 'Netto Schuld / EBITDA', key: 'net_debt_to_ebitda',fmt: 'num', bench: '< 3.0', low: true,  desc: 'Netto schuld / EBITDA' },
+    { titleKey: 'grp_solvency', rows: [
+      { key: 'debt_to_equity',    fmt: 'num', bench: '< 2.0', low: true  },
+      { key: 'debt_to_assets',    fmt: 'num', bench: '< 0.6', low: true  },
+      { key: 'equity_ratio',      fmt: 'pct', bench: '> 30%', low: false },
+      { key: 'interest_coverage', fmt: 'num', bench: '> 3.0', low: false },
+      { key: 'net_debt_to_ebitda',fmt: 'num', bench: '< 3.0', low: true  },
     ]},
-    { title: 'CASHFLOW & EFFICIENCY', rows: [
-      { name: 'FCF Marge',           key: 'fcf_margin',       fmt: 'pct', bench: '> 5%',  low: false, desc: 'Vrije kasstroom / omzet' },
-      { name: 'CF / Nettoresultaat', key: 'cf_to_net_income', fmt: 'num', bench: '> 1.0', low: false, desc: 'Kwaliteit winst: operationele CF / nettoresultaat' },
-      { name: 'Asset Turnover',      key: 'asset_turnover',   fmt: 'num', bench: '> 0.5', low: false, desc: 'Omzet / totaal activa' },
+    { titleKey: 'grp_cashflow', rows: [
+      { key: 'fcf_margin',       fmt: 'pct', bench: '> 5%',  low: false },
+      { key: 'cf_to_net_income', fmt: 'num', bench: '> 1.0', low: false },
+      { key: 'asset_turnover',   fmt: 'num', bench: '> 0.5', low: false },
     ]},
   ];
 
@@ -739,24 +988,24 @@ function renderRatios(d) {
         return `<td>${row.fmt === 'pct' ? fmtPct1(v) : fmtFixed(v, 2)}</td>`;
       }).join('');
       const latest = [...vals].reverse().find(v => v !== null && v !== undefined);
-      let status = `<td><span class="status-pill status-na">n.b.</span></td>`;
+      let status = `<td><span class="status-pill status-na">${t('status_na')}</span></td>`;
       if (latest !== undefined) {
         const benchNum = parseFloat(row.bench.replace(/[^0-9.]/g, ''));
         const good = row.low ? latest <= benchNum : latest >= benchNum;
-        status = `<td><span class="status-pill ${good ? 'status-good' : 'status-bad'}">${good ? 'GOED' : 'AANDACHT'}</span></td>`;
+        status = `<td><span class="status-pill ${good ? 'status-good' : 'status-bad'}">${good ? t('status_good') : t('status_attention')}</span></td>`;
       }
       return `<tr>
-        <td><div>${row.name}</div><div class="ratio-desc">${row.desc}</div></td>
+        <td><div>${t(row.key)}</div><div class="ratio-desc">${t('desc_' + row.key)}</div></td>
         ${cells}
         <td class="bench-col">${row.bench}</td>
         ${status}
       </tr>`;
     }).join('');
     return `<div class="ratio-group">
-      <div class="ratio-group-title">${grp.title}</div>
+      <div class="ratio-group-title">${t(grp.titleKey)}</div>
       <div class="ratio-table-wrap">
         <table class="ratio-table">
-          <thead><tr><th>Ratio</th>${hdr}<th>Benchmark</th><th>Status</th></tr></thead>
+          <thead><tr><th>${t('th_ratio')}</th>${hdr}<th>${t('th_benchmark')}</th><th>${t('th_status')}</th></tr></thead>
           <tbody>${tbody}</tbody>
         </table>
       </div>
@@ -922,4 +1171,38 @@ function esc(s) {
 function setHtml(id, html) {
   const el = document.getElementById(id);
   if (el) el.innerHTML = html;
+}
+
+/* ─── Taal ────────────────────────────────────────────────────────────────────── */
+function switchLang(lang) {
+  if (lang === currentLang) return;
+  currentLang = lang;
+  document.getElementById('lang-nl-btn')?.classList.toggle('active', lang === 'nl');
+  document.getElementById('lang-en-btn')?.classList.toggle('active', lang === 'en');
+  updateI18n();
+  if (rawData) {
+    destroyCharts();
+    rerender();
+    if (currentSession) _updateExportBtns(currentSession);
+  }
+}
+
+function updateI18n() {
+  // Vertaal data-i18n elementen in de HTML
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (LABELS[currentLang]?.[key]) el.textContent = LABELS[currentLang][key];
+  });
+  // Tab labels
+  document.querySelectorAll('.tab-btn [data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (LABELS[currentLang]?.[key]) el.textContent = LABELS[currentLang][key];
+  });
+}
+
+function _updateExportBtns(sessionId) {
+  document.getElementById('export-excel-btn').onclick = () =>
+    window.location.href = `/api/export/${sessionId}?lang=${currentLang}`;
+  document.getElementById('export-pdf-btn').onclick = () =>
+    window.open(`/api/export/${sessionId}/print?lang=${currentLang}`, '_blank');
 }

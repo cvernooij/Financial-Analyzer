@@ -903,6 +903,49 @@ table.ratio-table td.bench-col { color: var(--text-muted); font-size: 0.8rem; fo
   margin-top: 40px;
 }
 
+/* ─── Taal toggle ─────────────────────────────────────────────────────────────── */
+.lang-toggle {
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  height: 32px;
+}
+.lang-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 0 10px;
+  height: 100%;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.lang-btn:hover { background: var(--surface-3); color: var(--text); }
+.lang-btn.active { background: var(--blue); color: #fff; }
+
+/* ─── Growth table (horizontale analyse) ─────────────────────────────────────── */
+table.growth-table th.col-abs,
+table.growth-table td.col-abs { text-align: right; min-width: 90px; }
+table.growth-table th.col-yoy,
+table.growth-table td.col-yoy { text-align: center; min-width: 72px; background: rgba(79,142,247,0.04); }
+table.growth-table th.col-idx,
+table.growth-table td.col-idx { text-align: center; min-width: 66px; background: rgba(34,197,94,0.04); }
+table.growth-table th.col-idx-hdr { background: rgba(34,197,94,0.10); color: var(--green-text); text-align: center; }
+table.growth-table th.col-sep,
+table.growth-table td.col-sep { width: 12px; min-width: 12px; background: var(--surface); border: none; padding: 0; }
+
+/* ─── Vertical table (verticale analyse) ─────────────────────────────────────── */
+table.vertical-table th.col-yr-hdr { text-align: center; background: var(--surface-4); }
+table.vertical-table th.col-abs { text-align: right; min-width: 90px; font-size: 0.75rem; }
+table.vertical-table th.col-yoy { text-align: center; min-width: 68px; font-size: 0.75rem; background: rgba(79,142,247,0.07); }
+table.vertical-table td.col-abs { text-align: right; }
+table.vertical-table td.col-yoy { text-align: center; background: rgba(79,142,247,0.04); color: var(--text-dim); font-size: 0.83rem; }
+
 /* ─── Scrollbar ───────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--surface); }

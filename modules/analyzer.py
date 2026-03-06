@@ -197,38 +197,47 @@ def generate_commentary(data: dict, ratios: dict) -> list[dict]:
 
         if cr is not None and cr < 1.0:
             comments.append({"year": yr, "type": "danger",
-                "text": f"Liquiditeit kritisch laag in {yr} — Current Ratio {cr:.2f} (norm > 1.5)"})
+                "nl": f"Liquiditeit kritisch laag in {yr} — Current Ratio {cr:.2f} (norm > 1.5)",
+                "en": f"Critically low liquidity in {yr} — Current Ratio {cr:.2f} (norm > 1.5)"})
         elif cr is not None and cr < 1.5:
             comments.append({"year": yr, "type": "warning",
-                "text": f"Liquiditeit onder norm in {yr} — Current Ratio {cr:.2f}"})
+                "nl": f"Liquiditeit onder norm in {yr} — Current Ratio {cr:.2f}",
+                "en": f"Liquidity below norm in {yr} — Current Ratio {cr:.2f}"})
 
         if nm is not None and nm < 0:
             comments.append({"year": yr, "type": "danger",
-                "text": f"Verliesjaar in {yr}: nettomarge {nm:.1f}%"})
+                "nl": f"Verliesjaar in {yr}: nettomarge {nm:.1f}%",
+                "en": f"Loss year in {yr}: net margin {nm:.1f}%"})
 
         if gm is not None and gm < 15:
             comments.append({"year": yr, "type": "warning",
-                "text": f"Zeer lage bruto marge in {yr} ({gm:.1f}%) — hoge kostprijsdruk"})
+                "nl": f"Zeer lage bruto marge in {yr} ({gm:.1f}%) — hoge kostprijsdruk",
+                "en": f"Very low gross margin in {yr} ({gm:.1f}%) — high cost of goods pressure"})
 
         if de is not None and de > 3.0:
             comments.append({"year": yr, "type": "warning",
-                "text": f"Hoge schuldenlast in {yr}: D/E ratio {de:.2f}"})
+                "nl": f"Hoge schuldenlast in {yr}: D/E ratio {de:.2f}",
+                "en": f"High leverage in {yr}: D/E ratio {de:.2f}"})
 
         if ic is not None and 0 < ic < 2.0:
             comments.append({"year": yr, "type": "danger",
-                "text": f"Rentedekkingsgraad zorgwekkend laag in {yr} ({ic:.2f}x, norm > 3)"})
+                "nl": f"Rentedekkingsgraad zorgwekkend laag in {yr} ({ic:.2f}x, norm > 3)",
+                "en": f"Interest coverage dangerously low in {yr} ({ic:.2f}x, norm > 3)"})
 
         if fcf is not None and fcf < 0:
             comments.append({"year": yr, "type": "warning",
-                "text": f"Vrije kasstroom negatief in {yr} ({fcf:.1f}% van omzet)"})
+                "nl": f"Vrije kasstroom negatief in {yr} ({fcf:.1f}% van omzet)",
+                "en": f"Free cash flow negative in {yr} ({fcf:.1f}% of revenue)"})
 
         if roe is not None and roe > 20:
             comments.append({"year": yr, "type": "good",
-                "text": f"Uitstekend rendement op eigen vermogen in {yr}: ROE {roe:.1f}%"})
+                "nl": f"Uitstekend rendement op eigen vermogen in {yr}: ROE {roe:.1f}%",
+                "en": f"Excellent return on equity in {yr}: ROE {roe:.1f}%"})
 
         if ebitda is not None and ebitda > 25:
             comments.append({"year": yr, "type": "good",
-                "text": f"Sterke EBITDA marge in {yr}: {ebitda:.1f}%"})
+                "nl": f"Sterke EBITDA marge in {yr}: {ebitda:.1f}%",
+                "en": f"Strong EBITDA margin in {yr}: {ebitda:.1f}%"})
 
         if i > 0:
             prev, curr = revenue[i - 1], revenue[i]
@@ -236,10 +245,12 @@ def generate_commentary(data: dict, ratios: dict) -> list[dict]:
                 g = (curr - prev) / abs(prev) * 100
                 if g < -10:
                     comments.append({"year": yr, "type": "warning",
-                        "text": f"Sterke omzetdaling in {yr}: {g:.1f}% t.o.v. {years[i-1]}"})
+                        "nl": f"Sterke omzetdaling in {yr}: {g:.1f}% t.o.v. {years[i-1]}",
+                        "en": f"Sharp revenue decline in {yr}: {g:.1f}% vs. {years[i-1]}"})
                 elif g > 20:
                     comments.append({"year": yr, "type": "good",
-                        "text": f"Sterke omzetgroei in {yr}: +{g:.1f}% t.o.v. {years[i-1]}"})
+                        "nl": f"Sterke omzetgroei in {yr}: +{g:.1f}% t.o.v. {years[i-1]}",
+                        "en": f"Strong revenue growth in {yr}: +{g:.1f}% vs. {years[i-1]}"})
 
     return comments
 

@@ -22,6 +22,94 @@ from openpyxl.chart.series import SeriesLabel
 from datetime import datetime
 
 
+# ─── Taal-labels ─────────────────────────────────────────────────────────────
+
+XLSX_LABELS = {
+    "nl": {
+        # Sheet names
+        "sheet_horiz": "Horiz_Analyse", "sheet_vert": "Vert_Analyse",
+        "sheet_income": "Winst_Verlies", "sheet_balance": "Balans",
+        # Titles
+        "horiz_title": "HORIZONTALE ANALYSE", "vert_title": "VERTICALE ANALYSE (% van omzet)",
+        # Column headers
+        "description": "Omschrijving", "basis": "(basis)", "index_lbl": "Index",
+        "abs_value": "Absoluut", "pct_revenue": "% omzet",
+        # Sections
+        "sec_income": "WINST & VERLIES", "sec_balance": "BALANS",
+        "sec_cashflow": "CASHFLOW", "sec_opex": "OPERATIONELE KOSTENSTRUCTUUR",
+        "sec_activa": "ACTIVA", "sec_passiva": "PASSIVA",
+        # Income rows
+        "revenue": "Omzet", "cogs": "Kostprijs verkopen",
+        "gross_profit": "Brutowinst",
+        "selling_general_admin": "  Alg. & Adm. kosten (SG&A)",
+        "research_development": "  R&D kosten",
+        "selling_marketing": "  Marketing & Verkoopkosten",
+        "operating_income": "Bedrijfsresultaat (EBIT)", "ebitda": "EBITDA",
+        "interest_expense": "Rentelasten", "net_income": "Nettoresultaat",
+        "depreciation": "Afschrijvingen (D&A)", "pretax_income": "Resultaat v. belasting",
+        "tax": "Belastingen",
+        # Balance rows
+        "total_assets": "Totaal activa", "current_assets": "Vlottende activa",
+        "cash": "Liquide middelen", "inventory": "Voorraden",
+        "receivables": "Handelsvorderingen", "total_liabilities": "Totaal vreemd vermogen",
+        "current_liabilities": "Kortlopende schulden", "total_debt": "Totale schuld",
+        "long_term_debt": "Langlopende schuld", "equity": "Eigen vermogen",
+        # Cashflow rows
+        "operating_cf": "Operationele kasstroom", "investing_cf": "Investeringskasstroom",
+        "financing_cf": "Financieringskasstroom", "capex": "Investeringen (CapEx)",
+        "free_cf": "Vrije kasstroom (FCF)",
+        # Dashboard
+        "report_title": "FINANCIEEL ANALYSE RAPPORT",
+        "kpi_title": "KERNCIJFERS", "ratio_title": "SLEUTELRATIO'S (meest recente jaar)",
+        "ratio_col": "Ratio", "value_col": "Waarde", "bench_col": "Benchmark",
+        "status_good": "GOED", "status_attention": "AANDACHT", "status_na": "n.b.",
+        "amounts_lbl": "Bedragen", "generated_lbl": "Gegenereerd op",
+        "ticker_lbl": "Ticker", "currency_lbl": "Valuta",
+    },
+    "en": {
+        # Sheet names
+        "sheet_horiz": "Horiz_Analysis", "sheet_vert": "Vert_Analysis",
+        "sheet_income": "Income_Stmt", "sheet_balance": "Balance_Sheet",
+        # Titles
+        "horiz_title": "HORIZONTAL ANALYSIS", "vert_title": "VERTICAL ANALYSIS (% of revenue)",
+        # Column headers
+        "description": "Description", "basis": "(base)", "index_lbl": "Index",
+        "abs_value": "Absolute", "pct_revenue": "% revenue",
+        # Sections
+        "sec_income": "INCOME STATEMENT", "sec_balance": "BALANCE SHEET",
+        "sec_cashflow": "CASH FLOW", "sec_opex": "OPERATING COST BREAKDOWN",
+        "sec_activa": "ASSETS", "sec_passiva": "LIABILITIES & EQUITY",
+        # Income rows
+        "revenue": "Revenue", "cogs": "Cost of Goods Sold",
+        "gross_profit": "Gross Profit",
+        "selling_general_admin": "  General & Admin. (SG&A)",
+        "research_development": "  Research & Development",
+        "selling_marketing": "  Marketing & Selling",
+        "operating_income": "Operating Income (EBIT)", "ebitda": "EBITDA",
+        "interest_expense": "Interest Expense", "net_income": "Net Income",
+        "depreciation": "Depreciation & Amortization", "pretax_income": "Income Before Tax",
+        "tax": "Tax Provision",
+        # Balance rows
+        "total_assets": "Total Assets", "current_assets": "Current Assets",
+        "cash": "Cash & Equivalents", "inventory": "Inventory",
+        "receivables": "Accounts Receivable", "total_liabilities": "Total Liabilities",
+        "current_liabilities": "Current Liabilities", "total_debt": "Total Debt",
+        "long_term_debt": "Long-Term Debt", "equity": "Shareholders' Equity",
+        # Cashflow rows
+        "operating_cf": "Operating Cash Flow", "investing_cf": "Investing Cash Flow",
+        "financing_cf": "Financing Cash Flow", "capex": "Capital Expenditure (CapEx)",
+        "free_cf": "Free Cash Flow (FCF)",
+        # Dashboard
+        "report_title": "FINANCIAL ANALYSIS REPORT",
+        "kpi_title": "KEY FIGURES", "ratio_title": "KEY RATIOS (most recent year)",
+        "ratio_col": "Ratio", "value_col": "Value", "bench_col": "Benchmark",
+        "status_good": "GOOD", "status_attention": "ATTENTION", "status_na": "n/a",
+        "amounts_lbl": "Amounts", "generated_lbl": "Generated on",
+        "ticker_lbl": "Ticker", "currency_lbl": "Currency",
+    },
+}
+
+
 # ─── Kleurpalet ─────────────────────────────────────────────────────────────
 C_DARK_BLUE   = "1F3864"
 C_MED_BLUE    = "2E5EA3"
@@ -48,19 +136,20 @@ BOTTOM_BORDER = Border(bottom=Side(style="medium", color="2E5EA3"))
 
 # ─── Publieke API ────────────────────────────────────────────────────────────
 
-def create_excel_report(data: dict, analysis: dict, output_path: str):
+def create_excel_report(data: dict, analysis: dict, output_path: str, lang: str = "nl"):
     """Maak het volledige Excel-rapport aan en sla op."""
     wb = Workbook()
+    L = XLSX_LABELS.get(lang, XLSX_LABELS["nl"])
 
     scale, unit_label = analysis["scale"]
 
-    _create_dashboard(wb, data, analysis, unit_label)
-    ws_is = _create_income_statement(wb, data, analysis, scale, unit_label)
-    ws_bs = _create_balance_sheet(wb, data, analysis, scale, unit_label)
-    ws_cf = _create_cashflow(wb, data, analysis, scale, unit_label)
-    _create_horizontal_analysis(wb, data, analysis)
-    _create_vertical_analysis(wb, data, analysis)
-    ws_rat = _create_ratio_analysis(wb, data, analysis)
+    _create_dashboard(wb, data, analysis, unit_label, L)
+    ws_is = _create_income_statement(wb, data, analysis, scale, unit_label, L)
+    ws_bs = _create_balance_sheet(wb, data, analysis, scale, unit_label, L)
+    ws_cf = _create_cashflow(wb, data, analysis, scale, unit_label, L)
+    _create_horizontal_analysis(wb, data, analysis, scale, L)
+    _create_vertical_analysis(wb, data, analysis, scale, L)
+    ws_rat = _create_ratio_analysis(wb, data, analysis, L)
     _create_charts(wb, data, analysis, scale)
 
     wb.save(output_path)
@@ -172,7 +261,7 @@ def _scaled_list(values: list, scale: float) -> list:
 
 # ─── 1. Dashboard ────────────────────────────────────────────────────────────
 
-def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str):
+def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str, L: dict):
     ws = wb.active
     ws.title = "Dashboard"
     ws.sheet_view.showGridLines = False
@@ -187,7 +276,7 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
 
     # ─ Bedrijfsheader
     ws.merge_cells("A1:H1")
-    ws["A1"] = f"  FINANCIEEL ANALYSE RAPPORT  –  {data['company'].upper()}"
+    ws["A1"] = f"  {L['report_title']}  –  {data['company'].upper()}"
     ws["A1"].font = Font(bold=True, color=C_HEADER_TXT, size=16)
     ws["A1"].fill = _fill(C_DARK_BLUE)
     ws["A1"].alignment = _align("left", "center")
@@ -195,8 +284,8 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
 
     ws.merge_cells("A2:H2")
     ws["A2"] = (
-        f"  Ticker: {data['ticker']}   |   Valuta: {data['currency']}   |   "
-        f"Bedragen {unit_label}   |   Gegenereerd op: {datetime.now():%d-%m-%Y %H:%M}"
+        f"  {L['ticker_lbl']}: {data['ticker']}   |   {L['currency_lbl']}: {data['currency']}   |   "
+        f"{L['amounts_lbl']} {unit_label}   |   {L['generated_lbl']}: {datetime.now():%d-%m-%Y %H:%M}"
     )
     ws["A2"].font = Font(italic=True, size=10, color="595959")
     ws["A2"].fill = _fill(C_GREY_LIGHT)
@@ -204,19 +293,19 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
     ws.row_dimensions[2].height = 16
 
     # ─ KPI-tabel
-    _write_title(ws, 4, 1, "KERNCIJFERS", span_cols=5)
+    _write_title(ws, 4, 1, L["kpi_title"], span_cols=5)
 
-    headers = ["Metric"] + [str(y) for y in years]
+    headers = [L["ratio_col"]] + [str(y) for y in years]
     _write_col_headers(ws, 5, 1, headers)
 
     kpi_rows = [
-        ("Omzet",               is_["revenue"],          "#,##0.0", False),
-        ("Brutowinst",          is_["gross_profit"],      "#,##0.0", False),
-        ("Bedrijfsresultaat",   is_["operating_income"],  "#,##0.0", False),
-        ("Nettoresultaat",      is_["net_income"],        "#,##0.0", False),
-        ("EBITDA",              is_["ebitda"],            "#,##0.0", False),
-        ("Totaal activa",       bs["total_assets"],       "#,##0.0", False),
-        ("Eigen vermogen",      bs["equity"],             "#,##0.0", False),
+        (L["revenue"],          is_["revenue"],          "#,##0.0", False),
+        (L["gross_profit"],     is_["gross_profit"],      "#,##0.0", False),
+        (L["operating_income"], is_["operating_income"],  "#,##0.0", False),
+        (L["net_income"],       is_["net_income"],        "#,##0.0", False),
+        (L["ebitda"],           is_["ebitda"],            "#,##0.0", False),
+        (L["total_assets"],     bs["total_assets"],       "#,##0.0", False),
+        (L["equity"],           bs["equity"],             "#,##0.0", False),
     ]
 
     for r_off, (lbl, vals, fmt, _) in enumerate(kpi_rows):
@@ -228,9 +317,9 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
 
     # ─ Ratio-samenvatting
     row_start = 6 + len(kpi_rows) + 2
-    _write_title(ws, row_start, 1, "SLEUTELRATIO'S  (meest recente jaar)", span_cols=5)
+    _write_title(ws, row_start, 1, L["ratio_title"], span_cols=5)
     _write_col_headers(ws, row_start + 1, 1,
-                       ["Ratio", "Waarde", "Benchmark", "Status"])
+                       [L["ratio_col"], L["value_col"], L["bench_col"], L["status_good"] + "/" + L["status_attention"]])
 
     last = -1  # Index meest recente jaar
 
@@ -280,7 +369,7 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
         # Status-cel
         if val is not None:
             good = (val >= bench_num) if not lower_is_better else (val <= bench_num)
-            status = "GOED" if good else "AANDACHT"
+            status = L["status_good"] if good else L["status_attention"]
             s_c = ws.cell(row, 4, status)
             if good:
                 s_c.font = Font(bold=True, size=10, color=C_DARK_GREEN)
@@ -289,7 +378,7 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
                 s_c.font = Font(bold=True, size=10, color=C_DARK_RED)
                 s_c.fill = _fill(C_LIGHT_RED)
         else:
-            s_c = ws.cell(row, 4, "n.b.")
+            s_c = ws.cell(row, 4, L["status_na"])
             s_c.fill = _fill(bg)
         s_c.alignment = _align("center")
         s_c.border = THIN_BORDER
@@ -297,8 +386,8 @@ def _create_dashboard(wb: Workbook, data: dict, analysis: dict, unit_label: str)
 
 # ─── 2. Winst & Verlies ──────────────────────────────────────────────────────
 
-def _create_income_statement(wb, data, analysis, scale, unit_label):
-    ws = wb.create_sheet("Winst_Verlies")
+def _create_income_statement(wb, data, analysis, scale, unit_label, L):
+    ws = wb.create_sheet(L.get("sheet_income", "Winst_Verlies"))
     ws.sheet_view.showGridLines = False
     years = data["years"]
     n = len(years)
@@ -306,25 +395,25 @@ def _create_income_statement(wb, data, analysis, scale, unit_label):
 
     _set_col_widths(ws, {1: 38, **{i: 16 for i in range(2, 2 + n)}})
 
-    _write_title(ws, 1, 1, f"WINST & VERLIESREKENING  –  {data['company']}", n + 1)
-    ws["B2"] = f"Bedragen {unit_label}"
+    _write_title(ws, 1, 1, f"{L['sec_income']}  –  {data['company']}", n + 1)
+    ws["B2"] = f"{L['amounts_lbl']} {unit_label}"
     ws["B2"].font = Font(italic=True, size=9, color="595959")
 
-    _write_col_headers(ws, 3, 1, ["Omschrijving"] + [str(y) for y in years])
+    _write_col_headers(ws, 3, 1, [L["description"]] + [str(y) for y in years])
 
     rows = [
-        ("Omzet (Revenue)",                    is_["revenue"],          True,  False),
-        ("Kostprijs verkopen (COGS)",           is_["cogs"],             False, True),
-        ("Brutowinst",                          is_["gross_profit"],     True,  False),
-        ("",                                   None,                    False, False),
-        ("Bedrijfsresultaat (EBIT)",            is_["operating_income"], True,  False),
-        ("EBITDA",                              is_["ebitda"],           False, False),
-        ("Rentelasten",                         is_["interest_expense"], False, True),
-        ("Resultaat voor belasting",            is_["pretax_income"],    False, False),
-        ("Belastingen",                         is_["tax"],              False, True),
-        ("Nettoresultaat",                      is_["net_income"],       True,  False),
-        ("",                                   None,                    False, False),
-        ("Afschrijvingen (D&A)",               is_["depreciation"],     False, False),
+        (L["revenue"],           is_["revenue"],          True,  False),
+        (L["cogs"],              is_["cogs"],              False, True),
+        (L["gross_profit"],      is_["gross_profit"],      True,  False),
+        ("",                     None,                     False, False),
+        (L["operating_income"],  is_["operating_income"],  True,  False),
+        (L["ebitda"],            is_["ebitda"],            False, False),
+        (L["interest_expense"],  is_["interest_expense"],  False, True),
+        (L["pretax_income"],     is_["pretax_income"],     False, False),
+        (L["tax"],               is_["tax"],               False, True),
+        (L["net_income"],        is_["net_income"],        True,  False),
+        ("",                     None,                     False, False),
+        (L["depreciation"],      is_["depreciation"],      False, False),
     ]
 
     for r_off, (lbl, vals, bold, _is_cost) in enumerate(rows):
@@ -344,33 +433,33 @@ def _create_income_statement(wb, data, analysis, scale, unit_label):
 
 # ─── 3. Balans ───────────────────────────────────────────────────────────────
 
-def _create_balance_sheet(wb, data, analysis, scale, unit_label):
-    ws = wb.create_sheet("Balans")
+def _create_balance_sheet(wb, data, analysis, scale, unit_label, L):
+    ws = wb.create_sheet(L.get("sheet_balance", "Balans"))
     ws.sheet_view.showGridLines = False
     years = data["years"]
     n = len(years)
     bs = data["balance_sheet"]
 
     _set_col_widths(ws, {1: 38, **{i: 16 for i in range(2, 2 + n)}})
-    _write_title(ws, 1, 1, f"BALANSOVERZICHT  –  {data['company']}", n + 1)
-    ws["B2"] = f"Bedragen {unit_label}"
+    _write_title(ws, 1, 1, f"{L['sec_balance']}  –  {data['company']}", n + 1)
+    ws["B2"] = f"{L['amounts_lbl']} {unit_label}"
     ws["B2"].font = Font(italic=True, size=9, color="595959")
-    _write_col_headers(ws, 3, 1, ["Omschrijving"] + [str(y) for y in years])
+    _write_col_headers(ws, 3, 1, [L["description"]] + [str(y) for y in years])
 
     sections = [
-        ("ACTIVA",                              None,  True,  C_DARK_BLUE),
-        ("Totaal activa",                       bs["total_assets"],       True,  C_LIGHT_BLUE),
-        ("  Vlottende activa",                  bs["current_assets"],     False, C_GREY_LIGHT),
-        ("    Liquide middelen",                bs["cash"],               False, C_WHITE),
-        ("    Voorraden",                       bs["inventory"],          False, C_GREY_LIGHT),
-        ("    Handelsvorderingen",              bs["receivables"],        False, C_WHITE),
+        (L["sec_activa"],                       None,  True,  C_DARK_BLUE),
+        (L["total_assets"],                     bs["total_assets"],       True,  C_LIGHT_BLUE),
+        ("  " + L["current_assets"],            bs["current_assets"],     False, C_GREY_LIGHT),
+        ("    " + L["cash"],                    bs["cash"],               False, C_WHITE),
+        ("    " + L["inventory"],               bs["inventory"],          False, C_GREY_LIGHT),
+        ("    " + L["receivables"],             bs["receivables"],        False, C_WHITE),
         ("",                                   None,  False, C_WHITE),
-        ("PASSIVA",                             None,  True,  C_DARK_BLUE),
-        ("Totaal vreemd vermogen",              bs["total_liabilities"],  True,  C_LIGHT_BLUE),
-        ("  Kortlopende schulden",              bs["current_liabilities"],False, C_GREY_LIGHT),
-        ("  Totale schuld",                     bs["total_debt"],         False, C_WHITE),
-        ("  Langlopende schuld",                bs["long_term_debt"],     False, C_GREY_LIGHT),
-        ("Eigen vermogen",                      bs["equity"],             True,  C_LIGHT_BLUE),
+        (L["sec_passiva"],                      None,  True,  C_DARK_BLUE),
+        (L["total_liabilities"],               bs["total_liabilities"],  True,  C_LIGHT_BLUE),
+        ("  " + L["current_liabilities"],      bs["current_liabilities"],False, C_GREY_LIGHT),
+        ("  " + L["total_debt"],               bs["total_debt"],         False, C_WHITE),
+        ("  " + L["long_term_debt"],           bs["long_term_debt"],     False, C_GREY_LIGHT),
+        (L["equity"],                          bs["equity"],             True,  C_LIGHT_BLUE),
     ]
 
     for r_off, (lbl, vals, bold, bg) in enumerate(sections):
@@ -395,7 +484,7 @@ def _create_balance_sheet(wb, data, analysis, scale, unit_label):
 
 # ─── 4. Cashflow ─────────────────────────────────────────────────────────────
 
-def _create_cashflow(wb, data, analysis, scale, unit_label):
+def _create_cashflow(wb, data, analysis, scale, unit_label, L):
     ws = wb.create_sheet("Cashflow")
     ws.sheet_view.showGridLines = False
     years = data["years"]
@@ -403,18 +492,18 @@ def _create_cashflow(wb, data, analysis, scale, unit_label):
     cf = data["cash_flow"]
 
     _set_col_widths(ws, {1: 45, **{i: 16 for i in range(2, 2 + n)}})
-    _write_title(ws, 1, 1, f"KASSTROOMOVERZICHT  –  {data['company']}", n + 1)
-    ws["B2"] = f"Bedragen {unit_label}"
+    _write_title(ws, 1, 1, f"{L['sec_cashflow']}  –  {data['company']}", n + 1)
+    ws["B2"] = f"{L['amounts_lbl']} {unit_label}"
     ws["B2"].font = Font(italic=True, size=9, color="595959")
-    _write_col_headers(ws, 3, 1, ["Omschrijving"] + [str(y) for y in years])
+    _write_col_headers(ws, 3, 1, [L["description"]] + [str(y) for y in years])
 
     rows = [
-        ("Kasstroom bedrijfsactiviteiten",        cf["operating_cf"], True),
-        ("Kasstroom investeringsactiviteiten",     cf["investing_cf"], False),
-        ("Kasstroom financieringsactiviteiten",    cf["financing_cf"], False),
-        ("",                                      None,               False),
-        ("Investeringen (CapEx)",                 cf["capex"],        False),
-        ("Vrije kasstroom (Free Cash Flow)",      cf["free_cf"],      True),
+        (L["operating_cf"], cf["operating_cf"], True),
+        (L["investing_cf"], cf["investing_cf"], False),
+        (L["financing_cf"], cf["financing_cf"], False),
+        ("",                None,               False),
+        (L["capex"],        cf["capex"],        False),
+        (L["free_cf"],      cf["free_cf"],      True),
     ]
 
     for r_off, (lbl, vals, bold) in enumerate(rows):
@@ -433,112 +522,299 @@ def _create_cashflow(wb, data, analysis, scale, unit_label):
 
 # ─── 5. Horizontale analyse ──────────────────────────────────────────────────
 
-def _create_horizontal_analysis(wb, data, analysis):
-    ws = wb.create_sheet("Horiz_Analyse")
+def _create_horizontal_analysis(wb, data, analysis, scale, L):
+    """
+    Kolom-formaat: Label | Jaar0 (abs) | Jaar1 (abs) | YoY% '1 | Jaar2 (abs) | YoY% '2 | ...
+    Daarna: Index kolommen (basis = eerste jaar = 100)
+    """
+    ws = wb.create_sheet(L["sheet_horiz"])
     ws.sheet_view.showGridLines = False
     years = data["years"]
     n = len(years)
     horiz = analysis["horizontal"]
 
-    _set_col_widths(ws, {1: 42, **{i: 14 for i in range(2, 2 + n)}})
-    _write_title(ws, 1, 1,
-                 f"HORIZONTALE ANALYSE (jaar-op-jaar groei %)  –  {data['company']}",
-                 n + 1)
-    _write_col_headers(ws, 2, 1, ["Omschrijving"] + [str(y) for y in years])
+    # Kolom-layout:
+    # abs_col(i=0) = 2 ; abs_col(i>0) = 2 + 2*i - 1 ; yoy_col(i>0) = abs_col + 1
+    # Index start = 2*n + 2 (col 2*n+1 is separator), n index cols
+    def abs_col(i): return 2 if i == 0 else 1 + 2 * i
+    def yoy_col(i): return 2 + 2 * i  # alleen voor i > 0
+    idx_start = 2 * n + 2
+
+    # Kolombreedtes
+    widths = {1: 44}
+    for i in range(n):
+        widths[abs_col(i)] = 14
+        if i > 0:
+            widths[yoy_col(i)] = 11
+    widths[2 * n + 1] = 3  # separator
+    for i in range(n):
+        widths[idx_start + i] = 12
+    _set_col_widths(ws, widths)
+
+    total_span = idx_start + n - 1
+    _write_title(ws, 1, 1, f"{L['horiz_title']}  –  {data['company']}", total_span)
+
+    # Kolomkoppen
+    header_row = 2
+    ws.row_dimensions[header_row].height = 32
+    _write_label(ws, header_row, 1, L["description"], bold=True, bg=C_MED_BLUE)
+    ws.cell(header_row, 1).font = Font(bold=True, color=C_HEADER_TXT, size=10)
+    ws.cell(header_row, 1).fill = _fill(C_MED_BLUE)
+
+    for i, yr in enumerate(years):
+        short = str(yr)[2:]
+        c = ws.cell(header_row, abs_col(i),
+                    f"{yr}\n{L['basis']}" if i == 0 else str(yr))
+        c.font = Font(bold=True, color=C_HEADER_TXT, size=10)
+        c.fill = _fill(C_MED_BLUE)
+        c.alignment = _align("center", wrap=True)
+        c.border = THIN_BORDER
+        if i > 0:
+            c2 = ws.cell(header_row, yoy_col(i), f"YoY%\n'{short}")
+            c2.font = Font(bold=True, color=C_HEADER_TXT, size=10)
+            c2.fill = _fill("3D6FA8")
+            c2.alignment = _align("center", wrap=True)
+            c2.border = THIN_BORDER
+
+    # Separator header
+    ws.cell(header_row, 2 * n + 1, "").fill = _fill("E8EDF5")
+
+    # Index headers
+    idx_hdr = ws.cell(header_row, idx_start, L["index_lbl"])
+    idx_hdr.font = Font(bold=True, color=C_HEADER_TXT, size=10)
+    idx_hdr.fill = _fill("5C7A9F")
+    idx_hdr.alignment = _align("center")
+    idx_hdr.border = THIN_BORDER
+    if n > 1:
+        ws.merge_cells(start_row=header_row, start_column=idx_start,
+                       end_row=header_row, end_column=idx_start + n - 1)
+    for i, yr in enumerate(years):
+        c = ws.cell(header_row + 0, idx_start + i)
+        # De merge zorgt voor de titel, zet subkopjes in row 3
+    # Subrow voor index jaren (als extra header)
+    sub_row = 3
+    ws.row_dimensions[sub_row].height = 16
+    ws.cell(sub_row, 1, "").fill = _fill(C_GREY_LIGHT)
+    for i in range(n):
+        ws.cell(sub_row, abs_col(i), "").fill = _fill(C_GREY_LIGHT)
+        if i > 0:
+            ws.cell(sub_row, yoy_col(i), "").fill = _fill("E8F0F8")
+    ws.cell(sub_row, 2 * n + 1, "").fill = _fill("E8EDF5")
+    for i, yr in enumerate(years):
+        c = ws.cell(sub_row, idx_start + i, str(yr))
+        c.font = Font(bold=True, color=C_HEADER_TXT, size=9)
+        c.fill = _fill("5C7A9F")
+        c.alignment = _align("center")
+        c.border = THIN_BORDER
+
+    def _calc_index(abs_vals):
+        base = next((v for v in abs_vals if v is not None), None)
+        if base is None or base == 0:
+            return [None] * len(abs_vals)
+        return [round(v / base * 100, 1) if v is not None else None for v in abs_vals]
 
     IS_ITEMS = [
-        ("Omzet",             "income_statement", "revenue"),
-        ("Brutowinst",        "income_statement", "gross_profit"),
-        ("Bedrijfsresultaat", "income_statement", "operating_income"),
-        ("EBITDA",            "income_statement", "ebitda"),
-        ("Nettoresultaat",    "income_statement", "net_income"),
+        (L["revenue"],          "income_statement", "revenue"),
+        (L["gross_profit"],     "income_statement", "gross_profit"),
+        (L["operating_income"], "income_statement", "operating_income"),
+        (L["ebitda"],           "income_statement", "ebitda"),
+        (L["net_income"],       "income_statement", "net_income"),
     ]
     BS_ITEMS = [
-        ("Totaal activa",     "balance_sheet", "total_assets"),
-        ("Eigen vermogen",    "balance_sheet", "equity"),
-        ("Totale schuld",     "balance_sheet", "total_debt"),
+        (L["total_assets"],  "balance_sheet", "total_assets"),
+        (L["equity"],        "balance_sheet", "equity"),
+        (L["total_debt"],    "balance_sheet", "total_debt"),
     ]
     CF_ITEMS = [
-        ("Operationele CF",   "cash_flow", "operating_cf"),
-        ("Vrije kasstroom",   "cash_flow", "free_cf"),
+        (L["operating_cf"],  "cash_flow", "operating_cf"),
+        (L["free_cf"],       "cash_flow", "free_cf"),
     ]
 
-    row = 3
+    row = 4
     for section_title, items in [
-        ("WINST & VERLIES",   IS_ITEMS),
-        ("BALANS",            BS_ITEMS),
-        ("CASHFLOW",          CF_ITEMS),
+        (L["sec_income"],   IS_ITEMS),
+        (L["sec_balance"],  BS_ITEMS),
+        (L["sec_cashflow"], CF_ITEMS),
     ]:
-        _write_title(ws, row, 1, f"  {section_title}", span_cols=n + 1,
+        _write_title(ws, row, 1, f"  {section_title}", span_cols=total_span,
                      bg=C_MED_BLUE, fg=C_HEADER_TXT, size=11)
         row += 1
         for lbl, cat, field in items:
-            vals = horiz.get(cat, {}).get(field, [None] * n)
+            abs_vals = data[cat].get(field, [None] * n)
+            yoy_vals = horiz.get(cat, {}).get(field, [None] * n)
+            idx_vals = _calc_index(abs_vals)
             bg = C_GREY_LIGHT if row % 2 == 0 else C_WHITE
             _write_label(ws, row, 1, lbl, bg=bg)
-            for c_off, v in enumerate(vals[:n]):
-                _write_percent(ws, row, 2 + c_off, v, bg=bg, traffic_light=True)
+            for i in range(n):
+                _write_number(ws, row, abs_col(i), _scale_val(abs_vals[i], scale),
+                              "#,##0.0", bg=bg)
+                if i > 0:
+                    _write_percent(ws, row, yoy_col(i), yoy_vals[i],
+                                   bg=bg, traffic_light=True)
+            # Separator cel
+            ws.cell(row, 2 * n + 1, "").fill = _fill("E8EDF5")
+            ws.cell(row, 2 * n + 1).border = THIN_BORDER
+            # Index cellen
+            for i in range(n):
+                v = idx_vals[i]
+                c = ws.cell(row, idx_start + i)
+                if v is not None:
+                    c.value = v
+                    c.number_format = "0.0"
+                    c.font = Font(size=10,
+                                  color=C_DARK_GREEN if v > 100 else (C_DARK_RED if v < 100 else "000000"))
+                else:
+                    c.value = "–"
+                    c.font = Font(size=10, color="AAAAAA")
+                c.fill = _fill("EFF4FB" if i % 2 == 0 else "E4EDF8")
+                c.alignment = _align("center")
+                c.border = THIN_BORDER
             row += 1
-        row += 1  # lege rij tussen secties
+        row += 1  # lege rij
 
 
 # ─── 6. Verticale analyse ────────────────────────────────────────────────────
 
-def _create_vertical_analysis(wb, data, analysis):
-    ws = wb.create_sheet("Vert_Analyse")
+def _create_vertical_analysis(wb, data, analysis, scale, L):
+    """
+    Kolom-formaat per jaar: absoluut bedrag + % van omzet
+    Layout: Label | 2021 abs | 2021% | 2022 abs | 2022% | ...
+    W&V sectie bevat ook kostenuitsplitsing (indien beschikbaar).
+    """
+    ws = wb.create_sheet(L["sheet_vert"])
     ws.sheet_view.showGridLines = False
     years = data["years"]
     n = len(years)
     vert = analysis["vertical"]
+    is_ = data["income_statement"]
 
-    _set_col_widths(ws, {1: 42, **{i: 14 for i in range(2, 2 + n)}})
-    _write_title(ws, 1, 1,
-                 f"VERTICALE ANALYSE (% van omzet)  –  {data['company']}",
-                 n + 1)
-    _write_col_headers(ws, 2, 1, ["Omschrijving"] + [str(y) for y in years])
+    # 2 kolommen per jaar (abs + %)
+    def abs_col(i): return 2 + 2 * i
+    def pct_col(i): return 3 + 2 * i
+    total_cols = 1 + 2 * n
 
-    items = [
-        ("WINST & VERLIES", [
-            ("Omzet",             "income_statement", "revenue"),
-            ("Kostprijs verkopen","income_statement", "cogs"),
-            ("Brutowinst",        "income_statement", "gross_profit"),
-            ("Bedrijfsresultaat", "income_statement", "operating_income"),
-            ("EBITDA",            "income_statement", "ebitda"),
-            ("Rentelasten",       "income_statement", "interest_expense"),
-            ("Nettoresultaat",    "income_statement", "net_income"),
-        ]),
-        ("BALANS", [
-            ("Totaal activa",     "balance_sheet", "total_assets"),
-            ("Vlottende activa",  "balance_sheet", "current_assets"),
-            ("Liquide middelen",  "balance_sheet", "cash"),
-            ("Eigen vermogen",    "balance_sheet", "equity"),
-            ("Totale schuld",     "balance_sheet", "total_debt"),
-        ]),
-        ("CASHFLOW", [
-            ("Operationele CF",   "cash_flow", "operating_cf"),
-            ("Vrije kasstroom",   "cash_flow", "free_cf"),
-            ("CapEx",             "cash_flow", "capex"),
-        ]),
-    ]
+    widths = {1: 44}
+    for i in range(n):
+        widths[abs_col(i)] = 14
+        widths[pct_col(i)] = 10
+    _set_col_widths(ws, widths)
 
-    row = 3
-    for section_title, section_items in items:
-        _write_title(ws, row, 1, f"  {section_title}", span_cols=n + 1,
-                     bg=C_MED_BLUE, fg=C_HEADER_TXT, size=11)
+    _write_title(ws, 1, 1, f"{L['vert_title']}  –  {data['company']}", total_cols)
+
+    # Kolomkoppen: jaar-blokken met abs + %
+    header_row = 2
+    ws.row_dimensions[header_row].height = 28
+    _write_label(ws, header_row, 1, L["description"], bold=True, bg=C_MED_BLUE)
+    ws.cell(header_row, 1).font = Font(bold=True, color=C_HEADER_TXT, size=10)
+    ws.cell(header_row, 1).fill = _fill(C_MED_BLUE)
+
+    for i, yr in enumerate(years):
+        # Merge de twee kolommen voor het jaar als titel
+        ws.merge_cells(start_row=header_row, start_column=abs_col(i),
+                       end_row=header_row, end_column=pct_col(i))
+        c = ws.cell(header_row, abs_col(i), str(yr))
+        c.font = Font(bold=True, color=C_HEADER_TXT, size=10)
+        c.fill = _fill(C_MED_BLUE)
+        c.alignment = _align("center")
+        c.border = THIN_BORDER
+
+    # Sub-headers: Absoluut / %
+    sub_row = 3
+    ws.row_dimensions[sub_row].height = 16
+    ws.cell(sub_row, 1, "").fill = _fill(C_GREY_LIGHT)
+    for i in range(n):
+        c1 = ws.cell(sub_row, abs_col(i), L["abs_value"])
+        c1.font = Font(bold=True, color=C_HEADER_TXT, size=9)
+        c1.fill = _fill(C_MED_BLUE)
+        c1.alignment = _align("center")
+        c1.border = THIN_BORDER
+
+        c2 = ws.cell(sub_row, pct_col(i), L["pct_revenue"])
+        c2.font = Font(bold=True, color=C_HEADER_TXT, size=9)
+        c2.fill = _fill("3D6FA8")
+        c2.alignment = _align("center")
+        c2.border = THIN_BORDER
+
+    def write_row(row, lbl, cat, field, bold=False):
+        abs_vals = data[cat].get(field, [None] * n)
+        pct_vals = vert.get(cat, {}).get(field, [None] * n)
+        bg = C_LIGHT_BLUE if bold else (C_GREY_LIGHT if row % 2 == 0 else C_WHITE)
+        _write_label(ws, row, 1, lbl, bold=bold, bg=bg)
+        for i in range(n):
+            _write_number(ws, row, abs_col(i), _scale_val(abs_vals[i], scale), "#,##0.0", bg=bg, bold=bold)
+            _write_percent(ws, row, pct_col(i), pct_vals[i], bg=bg)
+        return row + 1
+
+    def write_opex_row(row, lbl, field):
+        """Schrijf een optionele kostenpost (alleen als data beschikbaar)."""
+        abs_vals = is_.get(field, [None] * n)
+        if not any(v is not None for v in abs_vals):
+            return row  # Sla over als geen data
+        pct_vals = vert.get("income_statement", {}).get(field, [None] * n)
+        bg = C_WHITE if row % 2 == 0 else C_GREY_LIGHT
+        _write_label(ws, row, 1, lbl, bg=bg, indent=1)
+        for i in range(n):
+            _write_number(ws, row, abs_col(i), _scale_val(abs_vals[i], scale), "#,##0.0", bg=bg)
+            _write_percent(ws, row, pct_col(i), pct_vals[i], bg=bg)
+        return row + 1
+
+    # ── Sectie W&V
+    row = 4
+    _write_title(ws, row, 1, f"  {L['sec_income']}", span_cols=total_cols,
+                 bg=C_MED_BLUE, fg=C_HEADER_TXT, size=11)
+    row += 1
+    row = write_row(row, L["revenue"],         "income_statement", "revenue",          bold=True)
+    row = write_row(row, L["cogs"],            "income_statement", "cogs")
+    row = write_row(row, L["gross_profit"],    "income_statement", "gross_profit",     bold=True)
+
+    # Kostenuitsplitsing (alleen als er data is)
+    has_opex = any(
+        any(v is not None for v in is_.get(f, []))
+        for f in ["selling_general_admin", "research_development", "selling_marketing"]
+    )
+    if has_opex:
+        _write_title(ws, row, 1, f"    {L['sec_opex']}", span_cols=total_cols,
+                     bg="4A7FB5", fg=C_HEADER_TXT, size=10)
         row += 1
-        for lbl, cat, field in section_items:
-            vals = vert.get(cat, {}).get(field, [None] * n)
-            bg = C_GREY_LIGHT if row % 2 == 0 else C_WHITE
-            _write_label(ws, row, 1, lbl, bg=bg)
-            for c_off, v in enumerate(vals[:n]):
-                _write_percent(ws, row, 2 + c_off, v, bg=bg)
-            row += 1
-        row += 1
+        row = write_opex_row(row, L["selling_general_admin"], "selling_general_admin")
+        row = write_opex_row(row, L["research_development"],  "research_development")
+        row = write_opex_row(row, L["selling_marketing"],     "selling_marketing")
+
+    row = write_row(row, L["operating_income"], "income_statement", "operating_income", bold=True)
+    row = write_row(row, L["ebitda"],           "income_statement", "ebitda")
+    row = write_row(row, L["interest_expense"], "income_statement", "interest_expense")
+    row = write_row(row, L["net_income"],       "income_statement", "net_income",       bold=True)
+    row += 1
+
+    # ── Sectie Balans
+    _write_title(ws, row, 1, f"  {L['sec_balance']}", span_cols=total_cols,
+                 bg=C_MED_BLUE, fg=C_HEADER_TXT, size=11)
+    row += 1
+    for lbl, field in [
+        (L["total_assets"],     "total_assets"),
+        (L["current_assets"],   "current_assets"),
+        (L["cash"],             "cash"),
+        (L["equity"],           "equity"),
+        (L["total_debt"],       "total_debt"),
+    ]:
+        row = write_row(row, lbl, "balance_sheet", field)
+    row += 1
+
+    # ── Sectie Cashflow
+    _write_title(ws, row, 1, f"  {L['sec_cashflow']}", span_cols=total_cols,
+                 bg=C_MED_BLUE, fg=C_HEADER_TXT, size=11)
+    row += 1
+    for lbl, field in [
+        (L["operating_cf"], "operating_cf"),
+        (L["free_cf"],      "free_cf"),
+        (L["capex"],        "capex"),
+    ]:
+        row = write_row(row, lbl, "cash_flow", field)
 
 
 # ─── 7. Ratio-analyse ────────────────────────────────────────────────────────
 
-def _create_ratio_analysis(wb, data, analysis):
+def _create_ratio_analysis(wb, data, analysis, L):
     ws = wb.create_sheet("Ratio_Analyse")
     ws.sheet_view.showGridLines = False
     years = data["years"]
@@ -549,7 +825,7 @@ def _create_ratio_analysis(wb, data, analysis):
                          n + 2: 22, n + 3: 40})
     _write_title(ws, 1, 1, f"RATIO-ANALYSE  –  {data['company']}", n + 3)
     _write_col_headers(ws, 2, 1,
-                       ["Ratio"] + [str(y) for y in years] + ["Benchmark", "Toelichting"])
+                       [L["ratio_col"]] + [str(y) for y in years] + [L["bench_col"], "Toelichting"])
 
     ratio_specs = [
         ("LIQUIDITEIT", [

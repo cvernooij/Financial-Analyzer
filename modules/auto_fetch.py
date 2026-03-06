@@ -159,6 +159,23 @@ def fetch_financial_data(ticker_symbol: str, selected_years: list[int] | None = 
         "Depreciation", "Amortization",
     ])
 
+    # Operationele kostenposten (beschikbaar voor sommige bedrijven)
+    selling_general_admin = _get_field(income_stmt, [
+        "Selling General And Administration",
+        "Selling General Administrative",
+        "General And Administrative Expense",
+        "General And Administrative",
+    ])
+    research_development = _get_field(income_stmt, [
+        "Research And Development",
+        "Research Development",
+    ])
+    selling_marketing = _get_field(income_stmt, [
+        "Selling And Marketing Expense",
+        "Selling Expense",
+        "Marketing Expense",
+    ])
+
     # Afleiden indien ontbrekend
     if gross_profit is None and revenue is not None and cogs is not None:
         gross_profit = revenue - cogs
@@ -219,16 +236,19 @@ def fetch_financial_data(ticker_symbol: str, selected_years: list[int] | None = 
         "currency": currency,
         "years": years,
         "income_statement": {
-            "revenue":          _safe_list(revenue, n),
-            "cogs":             _safe_list(cogs, n),
-            "gross_profit":     _safe_list(gross_profit, n),
-            "operating_income": _safe_list(op_income, n),
-            "ebitda":           _safe_list(ebitda, n),
-            "interest_expense": _safe_list(interest_exp, n),
-            "pretax_income":    _safe_list(pretax, n),
-            "tax":              _safe_list(tax, n),
-            "net_income":       _safe_list(net_income, n),
-            "depreciation":     _safe_list(depreciation, n),
+            "revenue":              _safe_list(revenue, n),
+            "cogs":                 _safe_list(cogs, n),
+            "gross_profit":         _safe_list(gross_profit, n),
+            "selling_general_admin":_safe_list(selling_general_admin, n),
+            "research_development": _safe_list(research_development, n),
+            "selling_marketing":    _safe_list(selling_marketing, n),
+            "operating_income":     _safe_list(op_income, n),
+            "ebitda":               _safe_list(ebitda, n),
+            "interest_expense":     _safe_list(interest_exp, n),
+            "pretax_income":        _safe_list(pretax, n),
+            "tax":                  _safe_list(tax, n),
+            "net_income":           _safe_list(net_income, n),
+            "depreciation":         _safe_list(depreciation, n),
         },
         "balance_sheet": {
             "total_assets":       _safe_list(total_assets, n),
